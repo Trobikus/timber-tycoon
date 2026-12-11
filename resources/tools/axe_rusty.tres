@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"axe_rusty"
+display_name = "Rostige Axt"
+description = "Hat schon bessere Tage gesehen."
+tier = 0
+damage = 1.0
+price = 0.0
+required_level = 1
+head_color = Color(0.58, 0.45, 0.38, 1)
+edge_color = Color(0.78, 0.7, 0.62, 1)
+handle_color = Color(0.55, 0.38, 0.22, 1)

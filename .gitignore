@@ -1,0 +1,20 @@
+# Godot 4
+.godot/
+.import/
+/android/
+export_presets.cfg
+*.translation
+
+# Builds
+/build/
+/export/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/
+
+# Test artifacts
+/tests/_out/

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TreeSpecies" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tree_species.gd" id="1_species"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"birch"
+display_name = "Birke"
+description = "Schlank, hell und schnell gefällt. Ideal für den Einstieg."
+max_hp = 3.0
+wood_yield = 2.0
+xp_yield = 1.0
+regrow_seconds = 8.0
+spawn_weight = 1.2
+unlock_level = 1
+shape = 2
+height = 290.0
+crown_width = 150.0
+trunk_width = 22.0
+trunk_color = Color(0.93, 0.91, 0.86, 1)
+trunk_detail_color = Color(0.18, 0.17, 0.17, 1)
+foliage_dark = Color(0.43, 0.6, 0.2, 1)
+foliage_mid = Color(0.6, 0.76, 0.27, 1)
+foliage_light = Color(0.83, 0.9, 0.45, 1)

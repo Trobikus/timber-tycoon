@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ContentCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/content_catalog.gd" id="1_is50l"]
+[ext_resource type="Script" path="res://scripts/data/tree_species.gd" id="2_dcl6f"]
+[ext_resource type="Resource" path="res://resources/trees/birch.tres" id="3_1d4qn"]
+[ext_resource type="Resource" path="res://resources/trees/oak.tres" id="4_22812"]
+[ext_resource type="Resource" path="res://resources/trees/pine.tres" id="5_8i3t2"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="6_i23oo"]
+[ext_resource type="Resource" path="res://resources/tools/axe_rusty.tres" id="7_aayrc"]
+[ext_resource type="Resource" path="res://resources/tools/axe_iron.tres" id="8_kliwd"]
+[ext_resource type="Resource" path="res://resources/tools/axe_steel.tres" id="9_b074u"]
+[ext_resource type="Resource" path="res://resources/tools/axe_golden.tres" id="10_8m7j6"]
+
+[resource]
+script = ExtResource("1_is50l")
+species = Array[ExtResource("2_dcl6f")]([ExtResource("3_1d4qn"), ExtResource("4_22812"), ExtResource("5_8i3t2")])
+tools = Array[ExtResource("6_i23oo")]([ExtResource("7_aayrc"), ExtResource("8_kliwd"), ExtResource("9_b074u"), ExtResource("10_8m7j6")])

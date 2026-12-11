@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TreeSpecies" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tree_species.gd" id="1_species"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"oak"
+display_name = "Eiche"
+description = "Mächtig und knorrig. Braucht viele Schläge, liefert aber reichlich Holz."
+max_hp = 8.0
+wood_yield = 7.0
+xp_yield = 4.0
+regrow_seconds = 18.0
+spawn_weight = 0.8
+unlock_level = 1
+shape = 0
+height = 300.0
+crown_width = 270.0
+trunk_width = 44.0
+trunk_color = Color(0.43, 0.29, 0.18, 1)
+trunk_detail_color = Color(0.29, 0.18, 0.11, 1)
+foliage_dark = Color(0.15, 0.39, 0.18, 1)
+foliage_mid = Color(0.25, 0.55, 0.22, 1)
+foliage_light = Color(0.52, 0.74, 0.3, 1)
