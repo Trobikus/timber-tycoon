@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"night_shift"
+display_name = "Nachtwache"
+description = "Auch wenn du nicht da bist, arbeitet der Betrieb weiter: mehr Offline-Ertrag."
+effect = 8
+effect_per_level = 0.2
+max_level = 5
+base_cost = 500.0
+cost_growth = 2.0
+required_level = 7
+level_step = 1.0
+stat_label = "Offline"
+category = 1
+sort_order = 13

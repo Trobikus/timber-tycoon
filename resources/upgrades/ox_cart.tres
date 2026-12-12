@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"ox_cart"
+display_name = "Ochsenkarren"
+description = "Die Holzträger transportieren mehr Holz auf einmal."
+effect = 7
+effect_per_level = 0.3
+max_level = 15
+base_cost = 250.0
+cost_growth = 1.55
+required_level = 6
+level_step = 0.5
+stat_label = "Tragkraft"
+category = 1
+sort_order = 12

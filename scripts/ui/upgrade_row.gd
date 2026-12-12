@@ -12,6 +12,10 @@ const ICONS := {
 	UpgradeDefinition.Effect.WOOD_PRICE: ResourceIcon.Kind.TRADE,
 	UpgradeDefinition.Effect.SWING_SPEED: ResourceIcon.Kind.SWING,
 	UpgradeDefinition.Effect.REGROWTH: ResourceIcon.Kind.SAPLING,
+	UpgradeDefinition.Effect.WORKER_OUTPUT: ResourceIcon.Kind.SHED,
+	UpgradeDefinition.Effect.FORESTRY: ResourceIcon.Kind.SAPLING,
+	UpgradeDefinition.Effect.HAULING: ResourceIcon.Kind.CART,
+	UpgradeDefinition.Effect.OFFLINE: ResourceIcon.Kind.MOON,
 }
 
 var def: UpgradeDefinition
@@ -52,8 +56,8 @@ func setup(definition: UpgradeDefinition) -> void:
 	_reason = UiKit.label("", 13, Color(1.0, 0.62, 0.5))
 	info.add_child(_reason)
 	buy_button = Button.new()
-	buy_button.custom_minimum_size = Vector2(108, 0)
-	buy_button.add_theme_font_size_override("font_size", 19)
+	buy_button.custom_minimum_size = Vector2(118, 0)
+	buy_button.add_theme_font_size_override("font_size", 18)
 	buy_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy_button.pressed.connect(func(): buy_requested.emit(def.id))
 	buy_button.gui_input.connect(_on_button_input)
@@ -67,7 +71,8 @@ func _on_button_input(event: InputEvent) -> void:
 		buy_requested.emit(def.id)
 
 
-func refresh(state: GameState) -> void:
+## `amount`: bulk amount from the BulkSelector (1, 10 or WorkerSystem.BUY_MAX).
+func refresh(state: GameState, amount: int = 1) -> void:
 	var up := state.upgrades
 	var lvl := up.level_of(def.id)
 	_level.text = "%d/%d" % [lvl, def.max_level]
@@ -79,16 +84,17 @@ func refresh(state: GameState) -> void:
 		buy_button.disabled = true
 		_set_reason("")
 		return
-	_effect.text = "%s ×%s → ×%s" % [def.stat_label, _fmt(now), _fmt(def.multiplier_at(lvl + 1))]
-	var cost := up.next_cost(def.id)
-	buy_button.text = EconomyMath.format_number(cost)
-	var check := up.check(def.id, state.ledger, state.progression.level)
-	buy_button.disabled = check != Purchase.Result.OK
-	match check:
+	var coins := state.ledger.get_amount(ResourceIds.COINS)
+	var q := up.quote(def.id, amount, coins, state.progression.level)
+	var steps := maxi(1, q.count)
+	_effect.text = "%s ×%s » ×%s" % [def.stat_label, _fmt(now), _fmt(def.multiplier_at(lvl + steps))]
+	buy_button.text = BulkSelector.price_text(q)
+	buy_button.disabled = q.result != Purchase.Result.OK
+	match q.result:
 		Purchase.Result.LEVEL_TOO_LOW:
 			_set_reason("Ab Level %d" % up.required_level(def.id))
 		Purchase.Result.NOT_ENOUGH_COINS:
-			_set_reason("Noch %s Münzen" % EconomyMath.format_number(ceilf(cost - state.ledger.get_amount(ResourceIds.COINS))))
+			_set_reason("Noch %s Münzen" % EconomyMath.format_number(ceilf(q.cost - coins)))
 		_:
 			_set_reason("")
 

@@ -15,6 +15,9 @@ signal pause_changed(paused: bool)
 
 const CATALOG_PATH := "res://resources/catalog.tres"
 const AUTOSAVE_INTERVAL := 30.0
+## A frame gap longer than this means the app was suspended (hidden browser tab,
+## mobile app in the background): the gap is treated as offline time.
+const SUSPEND_THRESHOLD := 5.0
 
 var state: GameState
 var catalog: ContentCatalog
@@ -100,8 +103,13 @@ func quit_game() -> void:
 func _process(delta: float) -> void:
 	if state == null or paused:
 		return
-	state.simulate(delta)
-	state.last_tick_unix = _now()
+	var now := _now()
+	if state.last_tick_unix > 0.0 and now - state.last_tick_unix > SUSPEND_THRESHOLD:
+		var summary := OfflineProgress.apply(state, now)
+		offline_progress_applied.emit(summary)
+	else:
+		state.simulate(delta)
+	state.last_tick_unix = now
 	_autosave_timer += delta
 	if _autosave_timer >= AUTOSAVE_INTERVAL:
 		_autosave_timer = 0.0

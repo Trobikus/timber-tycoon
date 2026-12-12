@@ -26,6 +26,7 @@ const STAND_OFFSET := Vector2(-92.0, 26.0)
 var state: GameState
 var tree_views: Array[TreeView] = []
 var lumberjack: Lumberjack
+var crew: WorkerCrew
 
 var _camera: Camera2D
 var _parallax_layers: Array[Node2D] = []
@@ -46,6 +47,9 @@ func _ready() -> void:
 	_fx.name = "Fx"
 	add_child(_fx)
 	_build_props()
+	crew = WorkerCrew.new()
+	crew.name = "WorkerCrew"
+	add_child(crew)
 	_build_foreground()
 	_camera = Camera2D.new()
 	_camera.position = Vector2(960, 540)
@@ -94,6 +98,8 @@ func _bind_state(new_state: GameState) -> void:
 	state.tools.tool_changed.connect(_on_tool_changed)
 	state.ledger.changed.connect(_on_resource_changed)
 	_woodpile.set_wood(state.ledger.get_amount(ResourceIds.WOOD))
+	crew.clear()
+	crew.bind(state, _world)
 
 
 func _apply_stats() -> void:

@@ -1,26 +1,35 @@
 [gd_resource type="Resource" script_class="ContentCatalog" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/content_catalog.gd" id="1_b074u"]
-[ext_resource type="Script" path="res://scripts/data/tree_species.gd" id="2_8m7j6"]
-[ext_resource type="Resource" path="res://resources/trees/birch.tres" id="3_s2qwa"]
-[ext_resource type="Resource" path="res://resources/trees/oak.tres" id="4_44tql"]
-[ext_resource type="Resource" path="res://resources/trees/pine.tres" id="5_6v2nh"]
-[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="6_oltl2"]
-[ext_resource type="Resource" path="res://resources/tools/axe_rusty.tres" id="7_yvbo6"]
-[ext_resource type="Resource" path="res://resources/tools/axe_iron.tres" id="8_llcp5"]
-[ext_resource type="Resource" path="res://resources/tools/axe_steel.tres" id="9_r1mmc"]
-[ext_resource type="Resource" path="res://resources/tools/axe_golden.tres" id="10_jwkp5"]
-[ext_resource type="Resource" path="res://resources/tools/axe_double.tres" id="11_3rpvq"]
-[ext_resource type="Resource" path="res://resources/tools/axe_titan.tres" id="12_6iwj0"]
-[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="13_llv8w"]
-[ext_resource type="Resource" path="res://resources/upgrades/axe_sharpness.tres" id="14_cs41u"]
-[ext_resource type="Resource" path="res://resources/upgrades/stamina.tres" id="15_44dur"]
-[ext_resource type="Resource" path="res://resources/upgrades/timber_trade.tres" id="16_aclxt"]
-[ext_resource type="Resource" path="res://resources/upgrades/swing_speed.tres" id="17_y47on"]
-[ext_resource type="Resource" path="res://resources/upgrades/reforestation.tres" id="18_b0w3h"]
+[ext_resource type="Script" path="res://scripts/data/content_catalog.gd" id="1_r1mmc"]
+[ext_resource type="Script" path="res://scripts/data/tree_species.gd" id="2_jwkp5"]
+[ext_resource type="Resource" path="res://resources/trees/birch.tres" id="3_3rpvq"]
+[ext_resource type="Resource" path="res://resources/trees/oak.tres" id="4_6iwj0"]
+[ext_resource type="Resource" path="res://resources/trees/pine.tres" id="5_llv8w"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="6_cs41u"]
+[ext_resource type="Resource" path="res://resources/tools/axe_rusty.tres" id="7_44dur"]
+[ext_resource type="Resource" path="res://resources/tools/axe_iron.tres" id="8_aclxt"]
+[ext_resource type="Resource" path="res://resources/tools/axe_steel.tres" id="9_y47on"]
+[ext_resource type="Resource" path="res://resources/tools/axe_golden.tres" id="10_b0w3h"]
+[ext_resource type="Resource" path="res://resources/tools/axe_double.tres" id="11_y5dlj"]
+[ext_resource type="Resource" path="res://resources/tools/axe_titan.tres" id="12_4ots3"]
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="13_dk3a7"]
+[ext_resource type="Resource" path="res://resources/upgrades/axe_sharpness.tres" id="14_uk151"]
+[ext_resource type="Resource" path="res://resources/upgrades/stamina.tres" id="15_0nqhm"]
+[ext_resource type="Resource" path="res://resources/upgrades/timber_trade.tres" id="16_1nlg1"]
+[ext_resource type="Resource" path="res://resources/upgrades/swing_speed.tres" id="17_klgke"]
+[ext_resource type="Resource" path="res://resources/upgrades/reforestation.tres" id="18_0iofi"]
+[ext_resource type="Resource" path="res://resources/upgrades/tool_shed.tres" id="19_0bg85"]
+[ext_resource type="Resource" path="res://resources/upgrades/tree_nursery.tres" id="20_mjwcc"]
+[ext_resource type="Resource" path="res://resources/upgrades/ox_cart.tres" id="21_efb3o"]
+[ext_resource type="Resource" path="res://resources/upgrades/night_shift.tres" id="22_yhvle"]
+[ext_resource type="Script" path="res://scripts/data/worker_definition.gd" id="23_hlrmd"]
+[ext_resource type="Resource" path="res://resources/workers/woodcutter.tres" id="24_gcnfx"]
+[ext_resource type="Resource" path="res://resources/workers/forester.tres" id="25_8llhh"]
+[ext_resource type="Resource" path="res://resources/workers/carrier.tres" id="26_320ch"]
 
 [resource]
-script = ExtResource("1_b074u")
-species = Array[ExtResource("2_8m7j6")]([ExtResource("3_s2qwa"), ExtResource("4_44tql"), ExtResource("5_6v2nh")])
-tools = Array[ExtResource("6_oltl2")]([ExtResource("7_yvbo6"), ExtResource("8_llcp5"), ExtResource("9_r1mmc"), ExtResource("10_jwkp5"), ExtResource("11_3rpvq"), ExtResource("12_6iwj0")])
-upgrades = Array[ExtResource("13_llv8w")]([ExtResource("14_cs41u"), ExtResource("15_44dur"), ExtResource("16_aclxt"), ExtResource("17_y47on"), ExtResource("18_b0w3h")])
+script = ExtResource("1_r1mmc")
+species = Array[ExtResource("2_jwkp5")]([ExtResource("3_3rpvq"), ExtResource("4_6iwj0"), ExtResource("5_llv8w")])
+tools = Array[ExtResource("6_cs41u")]([ExtResource("7_44dur"), ExtResource("8_aclxt"), ExtResource("9_y47on"), ExtResource("10_b0w3h"), ExtResource("11_y5dlj"), ExtResource("12_4ots3")])
+upgrades = Array[ExtResource("13_dk3a7")]([ExtResource("14_uk151"), ExtResource("15_0nqhm"), ExtResource("16_1nlg1"), ExtResource("17_klgke"), ExtResource("18_0iofi"), ExtResource("19_0bg85"), ExtResource("20_mjwcc"), ExtResource("21_efb3o"), ExtResource("22_yhvle")])
+workers = Array[ExtResource("23_hlrmd")]([ExtResource("24_gcnfx"), ExtResource("25_8llhh"), ExtResource("26_320ch")])

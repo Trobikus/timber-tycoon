@@ -58,16 +58,51 @@ func check(id: StringName, ledger: ResourceLedger, player_level: int) -> Purchas
 	return Purchase.Result.OK
 
 
-## Atomic purchase: coins are spent and the level rises, or nothing changes.
+## What buying `want` levels (or WorkerSystem.BUY_MAX) would do right now:
+## { result, count, cost }. A fixed amount is capped by the max level and by the
+## player level requirement of each step; BUY_MAX buys as many as coins allow.
+func quote(id: StringName, want: int, coins: float, player_level: int) -> Dictionary:
+	var def := get_def(id)
+	if def == null:
+		return {"result": Purchase.Result.UNKNOWN_ITEM, "count": 0, "cost": INF}
+	var lvl := level_of(id)
+	if lvl >= def.max_level:
+		return {"result": Purchase.Result.MAX_LEVEL, "count": 0, "cost": INF}
+	if player_level < def.required_level_for(lvl):
+		return {"result": Purchase.Result.LEVEL_TOO_LOW, "count": 1, "cost": def.cost_for_level(lvl)}
+	var limit := def.max_level - lvl if want == WorkerSystem.BUY_MAX else maxi(1, want)
+	var count := 0
+	var cost := 0.0
+	while count < limit and lvl + count < def.max_level and player_level >= def.required_level_for(lvl + count):
+		var step := def.cost_for_level(lvl + count)
+		if want == WorkerSystem.BUY_MAX and count > 0 and coins + 0.000001 < cost + step:
+			break
+		cost += step
+		count += 1
+	var result := Purchase.Result.OK if coins + 0.000001 >= cost else Purchase.Result.NOT_ENOUGH_COINS
+	return {"result": result, "count": count, "cost": cost}
+
+
+## Atomic purchase of one level.
 func buy(id: StringName, ledger: ResourceLedger, player_level: int) -> Purchase.Result:
-	var result := check(id, ledger, player_level)
-	if result != Purchase.Result.OK:
-		return result
-	if not ledger.spend(ResourceIds.COINS, next_cost(id)):
-		return Purchase.Result.NOT_ENOUGH_COINS
-	_levels[id] = level_of(id) + 1
+	return buy_many(id, 1, ledger, player_level).result
+
+
+## Atomic bulk purchase: all quoted levels are bought, or nothing changes.
+func buy_many(id: StringName, want: int, ledger: ResourceLedger, player_level: int) -> Dictionary:
+	var q := quote(id, want, ledger.get_amount(ResourceIds.COINS), player_level)
+	if q.result != Purchase.Result.OK:
+		return q
+	if not ledger.spend(ResourceIds.COINS, q.cost):
+		q.result = Purchase.Result.NOT_ENOUGH_COINS
+		return q
+	_levels[id] = level_of(id) + q.count
 	upgrade_purchased.emit(get_def(id), _levels[id])
-	return Purchase.Result.OK
+	return q
+
+
+func definitions_in(category: UpgradeDefinition.Category) -> Array[UpgradeDefinition]:
+	return definitions().filter(func(d): return d.category == category)
 
 
 ## Product of all upgrades affecting `effect`.

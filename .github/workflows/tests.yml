@@ -35,3 +35,49 @@ jobs:
         with:
           name: balancing-report
           path: balancing-report.md
+
+  web-export:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.8"
+      GODOT: ./godot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+      - name: Cache web export templates
+        id: templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-web-templates-${{ env.GODOT_VERSION }}
+      - name: Install web export templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$DEST"
+          unzip -o -j -q templates.tpz "templates/web_nothreads_release.zip" "templates/version.txt" -d "$DEST"
+          rm templates.tpz
+      - name: Import project
+        run: tools/check_import.sh
+      - name: Export web build
+        run: tools/export_web.sh | tee web-sizes.md
+      - name: Smoke-test the web build in Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          node tools/measure_web.js 1 1280 720 | tee web-measure.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: |
+            build/web
+            web-sizes.md
+            web-measure.json

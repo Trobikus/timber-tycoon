@@ -16,7 +16,7 @@ func _init() -> void:
 
 func _run() -> void:
 	# Watchdog: never hang CI if something goes wrong.
-	create_timer(60.0).timeout.connect(func(): quit(2))
+	create_timer(90.0).timeout.connect(func(): quit(2))
 	var game: Node = root.get_node("Game")
 	game.persistence_enabled = false
 	root.size = Vector2i(1920, 1080)
@@ -65,6 +65,26 @@ func _run() -> void:
 	await _seconds(0.5)
 	await _shot("08_reset_confirmation")
 	hud.close_menus()
+	# Phase 4: a running business with workers in the scene.
+	st.progression.add_xp(2500.0)
+	st.ledger.add(&"coins", 60000)
+	st.hire_worker(&"woodcutter", 8)
+	st.hire_worker(&"forester", 3)
+	st.hire_worker(&"carrier", 3)
+	for id in [&"tool_shed", &"ox_cart", &"night_shift"]:
+		st.buy_upgrade(id, 2)
+	st.ledger.spend(&"coins", st.ledger.get_amount(&"coins") - 1480.0)
+	await _seconds(3.0)
+	await _shot("09_workers")
+	hud.upgrade_panel.show_category(1)
+	hud.worker_panel.bulk.select(10)
+	await _seconds(0.5)
+	await _shot("10_business_upgrades")
+	st.last_tick_unix = Time.get_unix_time_from_system() - 3.0 * 3600.0
+	var summary: Dictionary = OfflineProgress.apply(st, Time.get_unix_time_from_system())
+	hud._show_offline_popup(summary)
+	await _seconds(0.6)
+	await _shot("11_welcome_back")
 	quit(0)
 
 

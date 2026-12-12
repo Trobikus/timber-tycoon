@@ -23,8 +23,9 @@ func test_regular_progress_moments() -> void:
 		assert_true(m.purchases >= 20, "at least 20 purchases (strategy %d: %d)" % [strategy, m.purchases])
 		assert_true(m.max_progress_gap <= 120.0, "never > 2 min without progress (strategy %d: %.0f s)" % [strategy, m.max_progress_gap])
 		assert_true(m.idle_ratio <= 0.1, "no waiting for trees (strategy %d: %.1f%%)" % [strategy, m.idle_ratio * 100.0])
-		for id in m.upgrades:
-			assert_true(m.upgrades[id] >= 1, "upgrade %s used (strategy %d)" % [id, strategy])
+		for def in catalog().upgrades:
+			if def.category == UpgradeDefinition.Category.TOOLS:
+				assert_true(m.upgrades[def.id] >= 1, "upgrade %s used (strategy %d)" % [def.id, strategy])
 
 
 func test_tool_upgrades_are_noticeable() -> void:
@@ -33,6 +34,33 @@ func test_tool_upgrades_are_noticeable() -> void:
 	for i in range(1, catalog().max_tool_tier() + 1):
 		var ratio := catalog().get_tool_by_tier(i).damage / catalog().get_tool_by_tier(i - 1).damage
 		assert_true(ratio >= 1.5, "each axe tier is a big jump (x%.1f)" % ratio)
+
+
+func test_first_hour_with_workers() -> void:
+	# Phase 4: workers fill the gap after the first quarter hour.
+	for strategy in [BalanceSimulator.Strategy.BEST_VALUE, BalanceSimulator.Strategy.CHEAPEST_FIRST]:
+		var sim := BalanceSimulator.new(catalog(), 1337, strategy)
+		var m := sim.run(3600.0)
+		assert_true(m.max_progress_gap <= 120.0, "never > 2 min without progress in the first hour (strategy %d: %.0f s)" % [strategy, m.max_progress_gap])
+		assert_true(m.purchases >= 100, "keeps buying (strategy %d: %d)" % [strategy, m.purchases])
+		for id in m.workers:
+			assert_true(m.workers[id] >= 1, "worker %s hired (strategy %d)" % [id, strategy])
+		for id in m.upgrades:
+			assert_true(m.upgrades[id] >= 1, "upgrade %s used within an hour (strategy %d)" % [id, strategy])
+		assert_true(m.passive_share >= 0.5, "automation carries the business after an hour (strategy %d: %.0f%%)" % [strategy, m.passive_share * 100.0])
+		assert_true(m.passive_share <= 0.95, "own chopping still matters (strategy %d: %.0f%%)" % [strategy, m.passive_share * 100.0])
+
+
+func test_first_worker_is_a_mid_game_milestone() -> void:
+	var sim := BalanceSimulator.new(catalog(), 1337, BalanceSimulator.Strategy.BEST_VALUE)
+	var m := sim.run(900.0)
+	var first := INF
+	for e in sim.events:
+		if e.kind == &"purchase" and e.label.contains("Gehilfe"):
+			first = e.time
+			break
+	assert_true(first >= 180.0 and first <= 600.0, "first worker between 3 and 10 minutes (%.0f s)" % first)
+	assert_true(m.passive_share >= 0.15 and m.passive_share <= 0.6, "workers help but do not replace chopping after 15 min (%.0f%%)" % (m.passive_share * 100.0))
 
 
 func test_balancing_is_deterministic() -> void:

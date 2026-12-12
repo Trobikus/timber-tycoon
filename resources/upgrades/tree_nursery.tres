@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"tree_nursery"
+display_name = "Baumschule"
+description = "Eigene Setzlinge lassen den Hinterwald schneller nachwachsen."
+effect = 6
+effect_per_level = 0.25
+max_level = 20
+base_cost = 300.0
+cost_growth = 1.6
+required_level = 6
+level_step = 0.5
+stat_label = "Waldnachwuchs"
+category = 1
+sort_order = 11

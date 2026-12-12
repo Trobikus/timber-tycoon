@@ -125,3 +125,64 @@ func test_audio_director_reacts_to_events() -> void:
 		if p.playing:
 			playing += 1
 	assert_true(playing >= 1, "axe hit plays a sound")
+
+
+func test_worker_panel_hires_through_ui_and_crew_appears() -> void:
+	await _frames(3)
+	var hud = main.get_node("Hud")
+	var forest = main.get_node("ForestScene")
+	var s: GameState = game.state
+	assert_false(hud.worker_panel.visible, "hidden in the first minutes")
+	s.progression.level = 5
+	s.ledger.add(ResourceIds.COINS, 5000)
+	await _frames(2)
+	hud.refresh(false)
+	assert_true(hud.worker_panel.visible, "appears when hiring gets close")
+	assert_eq(hud.worker_panel.rows.size(), catalog().workers.size(), "rows come from data")
+	var row = hud.worker_panel.rows[&"woodcutter"]
+	assert_false(row.hire_button.disabled)
+	row.hire_button.pressed.emit()
+	assert_eq(s.workers.count_of(&"woodcutter"), 1, "UI hires a worker")
+	assert_true(hud.toast.current_text().contains("Gehilfe"), "success feedback")
+	hud.worker_panel.bulk.select(10)
+	hud.refresh(false)
+	assert_true(row.hire_button.text.begins_with("×10"), "bulk price shown: %s" % row.hire_button.text)
+	row.hire_button.pressed.emit()
+	assert_eq(s.workers.count_of(&"woodcutter"), 11, "x10 through the UI")
+	await _frames(2)
+	assert_eq(forest.crew.visible_count(WorkerDefinition.Role.CUTTER), WorkerCrew.MAX_FIGURES[WorkerDefinition.Role.CUTTER], "figures capped")
+	var wood: float = s.ledger.get_amount(ResourceIds.WOOD)
+	await tree.create_timer(0.5).timeout
+	assert_true(s.ledger.get_amount(ResourceIds.WOOD) > wood, "workers produce in the live game loop")
+	assert_true(hud.worker_panel.hint_label.text != "", "bottleneck hint shown")
+
+
+func test_workshop_tabs_and_bulk_buttons() -> void:
+	await _frames(3)
+	var hud = main.get_node("Hud")
+	var panel = hud.upgrade_panel
+	assert_true(panel.rows[&"axe_sharpness"].visible and not panel.rows[&"tool_shed"].visible, "tool tab first")
+	panel.tab_buttons[1].pressed.emit()
+	assert_true(panel.rows[&"tool_shed"].visible and not panel.rows[&"axe_sharpness"].visible, "business tab")
+	game.state.progression.level = 9
+	game.state.ledger.add(ResourceIds.COINS, 1e6)
+	panel.bulk.select(WorkerSystem.BUY_MAX)
+	hud.refresh(false)
+	panel.rows[&"night_shift"].buy_button.pressed.emit()
+	assert_true(game.state.upgrades.level_of(&"night_shift") > 1, "max buys several levels")
+
+
+func test_suspended_app_catches_up_as_offline_time() -> void:
+	await _frames(3)
+	var s: GameState = game.state
+	s.progression.level = 10
+	s.ledger.add(ResourceIds.COINS, 1e5)
+	s.hire_worker(&"woodcutter", 3)
+	var got := []
+	game.offline_progress_applied.connect(func(summary): got.append(summary))
+	s.last_tick_unix = Time.get_unix_time_from_system() - 600.0
+	await _frames(2)
+	assert_eq(got.size(), 1, "a long frame gap is treated as offline time")
+	if got.size() == 1:
+		assert_near(got[0].seconds, 600.0, 2.0)
+		assert_true(got[0].gains.get(ResourceIds.WOOD, 0.0) > 0.0, "workers earned while suspended")

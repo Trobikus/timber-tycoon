@@ -1,5 +1,5 @@
 extends SceneTree
-## Regenerates res://resources/catalog.tres from the species and tool folders.
+## Regenerates res://resources/catalog.tres from the content folders.
 ## Run: godot --headless --path . -s res://tools/build_catalog.gd
 
 func _init() -> void:
@@ -12,8 +12,11 @@ func _init() -> void:
 	for file in _list("res://resources/upgrades"):
 		catalog.upgrades.append(load(file) as UpgradeDefinition)
 	catalog.upgrades.sort_custom(func(a, b): return a.sort_order < b.sort_order)
+	for file in _list("res://resources/workers"):
+		catalog.workers.append(load(file) as WorkerDefinition)
+	catalog.workers.sort_custom(func(a, b): return a.sort_order < b.sort_order)
 	var err := ResourceSaver.save(catalog, "res://resources/catalog.tres")
-	print("catalog: %d species, %d tools, %d upgrades -> %s" % [catalog.species.size(), catalog.tools.size(), catalog.upgrades.size(), error_string(err)])
+	print("catalog: %d species, %d tools, %d upgrades, %d workers -> %s" % [catalog.species.size(), catalog.tools.size(), catalog.upgrades.size(), catalog.workers.size(), error_string(err)])
 	quit(0 if err == OK else 1)
 
 

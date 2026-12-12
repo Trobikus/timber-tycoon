@@ -2,7 +2,6 @@
 .godot/
 .import/
 /android/
-export_presets.cfg
 *.translation
 
 # Builds
@@ -18,3 +17,4 @@ Thumbs.db
 
 # Test artifacts
 /tests/_out/
+node_modules/

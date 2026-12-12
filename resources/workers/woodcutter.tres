@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WorkerDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/worker_definition.gd" id="1_wk"]
+
+[resource]
+script = ExtResource("1_wk")
+id = &"woodcutter"
+display_name = "Holzfäller-Gehilfe"
+description = "Fällt Bäume im Hinterwald – aber nie mehr, als dort nachwächst."
+role = 0
+rate = 0.4
+base_supply = 0.0
+base_cost = 100.0
+cost_growth = 1.22
+required_level = 4
+rate_label = "Holz/s"
+sort_order = 0

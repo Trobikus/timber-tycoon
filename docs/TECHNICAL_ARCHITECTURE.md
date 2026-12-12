@@ -1,6 +1,6 @@
 # Technische Architektur (verbindlich)
 
-> Stand: v0.2 (Phase 3) · Godot 4.8 · Renderer: GL Compatibility (PC, Web, Mobile mit einem Pfad)
+> Stand: v0.3 (Phase 4) · Godot 4.8 · Renderer: GL Compatibility (PC, Web, Mobile mit einem Pfad)
 
 ## 1. Grundprinzipien
 
@@ -22,22 +22,25 @@ project.godot            Engine-Konfiguration (Autoload "Game")
 scripts/
   core/                  Game (Autoload), GameState, ResourceLedger, SaveService, Migrationen, IDs,
                          Purchase (Kaufergebnisse), SettingsService
-  data/                  Resource-Klassen: TreeSpecies, ToolDefinition, UpgradeDefinition, ContentCatalog
+  data/                  Resource-Klassen: TreeSpecies, ToolDefinition, UpgradeDefinition, WorkerDefinition,
+                         ContentCatalog
   systems/               ForestSystem, TreeSlot, OfflineProgress
-  gameplay/              ToolSystem, UpgradeSystem (später WorkerSystem)
+  gameplay/              ToolSystem, UpgradeSystem, WorkerSystem
   economy/               EconomyMath (reine Formeln), Market, BalanceSimulator
   audio/                 SoundSynth, MusicComposer (prozedural), AudioDirector
   progression/           ProgressionSystem (XP/Level; später Forschung, Prestige)
-  forest/                Darstellung der Waldszene (TreeView, TreeArt, Landschaft, FX, Hütte …)
-  characters/            Lumberjack (Vektor-Rig + generierte Animationen)
+  forest/                Darstellung der Waldszene (TreeView, TreeArt, Landschaft, FX, Hütte, WorkerCrew …)
+  characters/            Lumberjack, WorkerFigure (Vektor-Rigs + generierte Animationen)
   visual/                Palette, DrawUtils, DrawNode, TextureFactory
-  ui/                    HUD (Komponist) + Komponenten: ResourceBar, ActionPanel, UpgradePanel/Row, Toast,
+  ui/                    HUD (Komponist) + Komponenten: ResourceBar, ActionPanel, UpgradePanel/Row,
+                         WorkerPanel/Row, BulkSelector, Toast,
                          PauseMenu, SettingsMenu, ConfirmDialog, UiKit, ThemeFactory, Icons, CounterLabel
 shaders/                 wind_sway, sky
-resources/               trees/, tools/, upgrades/, catalog.tres (+ workers/, buildings/ vorbereitet)
+resources/               trees/, tools/, upgrades/, workers/, catalog.tres (+ buildings/ vorbereitet)
 scenes/                  main/, forest/, characters/, ui/ (buildings/ vorbereitet)
 tests/                   Test-Runner, Framework, Unit- und Integrationstests
-tools/                   Katalog-Generator, Import-Prüfung, Balancing-Bericht, Screenshot-Renderer, Shell-Wrapper
+tools/                   Katalog-Generator, Import-Prüfung, Balancing-Bericht, Screenshot-Renderer,
+                         Web-Export und -Messung, Shell-Wrapper
 docs/                    Design- und Technikdokumentation, Screenshots
 ```
 
@@ -51,7 +54,8 @@ Abweichung vom Ursprungsplan: `scripts/data`, `scripts/forest`, `scripts/charact
 |---|---|---|
 | `Game` | Autoload (Node) | Composition Root: lädt Katalog und Einstellungen, erzeugt/lädt `GameState`, einzige Sim-Schleife, Pause, Reset, Autosave (30 s, beim Schließen/Pausieren), Offline-Fortschritt |
 | `GameState` | RefCounted | Komponiert alle Systeme, bietet Spieleraktionen (`chop`, `sell_all_wood`, `upgrade_tool`, `buy_upgrade`), abgeleitete Werte (Schaden, Schlagdauer, Lauftempo, Preis, Nachwuchs), Signale `purchase_succeeded`/`purchase_failed`/`stats_changed`/`level_reward`, `to_dict`/`from_dict` |
-| `UpgradeSystem` | RefCounted | Upgrade-Stufen, Prüfung (`Purchase.Result`), atomarer Kauf, Multiplikator je Effekt |
+| `UpgradeSystem` | RefCounted | Upgrade-Stufen, Angebot (`quote`) für ×1/×10/Max, atomarer Kauf, Multiplikator je Effekt |
+| `WorkerSystem` | RefCounted | Arbeiter pro Rolle (Zähler), Angebot/Kauf, Raten, exakte Produktion in geschlossener Form |
 | `Purchase` | statisch | Einheitliche Kaufergebnisse für Werkzeuge und Upgrades + deutsche Fehlertexte |
 | `SettingsService` | RefCounted | Lautstärken, Vollbild; ConfigFile `user://settings.cfg`; legt Audio-Busse an |
 | `BalanceSimulator` | RefCounted | Deterministisches Spielermodell auf echtem `GameState` (Balancing-Tests, Bericht) |
@@ -66,6 +70,7 @@ Abweichung vom Ursprungsplan: `scripts/data`, `scripts/forest`, `scripts/charact
 | `ForestScene` | Node2D | Baut Welt, übersetzt Input in Aktionen und Signale in Effekte |
 | `Hud` | CanvasLayer | Setzt UI-Komponenten zusammen, übersetzt Signale in Feedback, Menüfluss (läuft auch in der Pause) |
 | `AudioDirector` | Node | Hört auf Simulations- und Szenensignale und spielt synthetisierte Klänge (läuft auch in der Pause) |
+| `WorkerCrew` | Node2D | Zeigt bis zu 8 Arbeiter-Figuren passend zur Anzahl; reine Darstellung, Tweens/AnimationPlayer |
 
 ## 4. Datenfluss eines Schlags
 
@@ -81,9 +86,9 @@ Klick → ForestScene.tree_at() → Lumberjack.request_chop()  (läuft hin, Swin
 ```json
 { "format": "timber-tycoon-save", "hash": "<sha256(payload)>", "payload": "<JSON-String>" }
 ```
-Payload enthält `version` (aktuell **2**), `ledger`, `progression`, `tools`, `upgrades`, `forest`, `stats`,
+Payload enthält `version` (aktuell **3**), `ledger`, `progression`, `tools`, `upgrades`, `workers`, `forest`, `stats`,
 `last_tick_unix`. `SaveMigrations.migrate()` arbeitet auf einer Kopie und hebt alte Stände schrittweise an
-(v1 → v2: leeres `upgrades`); fehlende Version gilt als v1, unbekannte Upgrade-IDs werden ignoriert, Stufen
+(v1 → v2: leeres `upgrades`, v2 → v3: leeres `workers`); fehlende Version gilt als v1, unbekannte Upgrade-IDs werden ignoriert, Stufen
 geklemmt. Einstellungen liegen bewusst getrennt in `user://settings.cfg` – ein Spielstand-Reset behält sie.
 Ladefehler (abgeschnitten, manipuliert, kein JSON) → automatischer Fallback auf `.bak`. Unbekannte
 Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine negativen/NaN-Ressourcen).
@@ -98,16 +103,22 @@ Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine n
   bei Misserfolg `purchase_failed(kind, id, result, detail)` → HUD zeigt `Purchase.message()`. Auch ein Klick auf
   einen gesperrten Knopf geht an die Simulation, damit die Begründung aus einer Quelle kommt.
 
+* **Offline und Tab-Pause**: Jeder Teil der Simulation ist für beliebige Zeitspannen exakt (Nachwuchs-Timer,
+  Arbeiter-Produktion in geschlossener Form). `OfflineProgress.apply` ruft deshalb **einmal**
+  `simulate(sekunden, offline_factor)` auf. `Game._process` erkennt Frame-Lücken > 5 s (Browser-Tab im
+  Hintergrund, App pausiert) und behandelt sie ebenfalls als Offline-Zeit.
+* **HUD-Aktualisierung**: Arbeiter ändern den Ledger jeden Frame. Das HUD sammelt Änderungen und zeichnet
+  höchstens alle 0,1 s neu; Käufe und Verkäufe aktualisieren sofort.
+
 ## 7. Performance-Regeln
 
 * Statische Kunst wird **einmal** in `_draw()` erzeugt und vom Renderer gecacht; `queue_redraw()` nur bei
   Zustandswechsel.
 * Wind: ein gemeinsames `ShaderMaterial`; Phase aus der Weltposition → null CPU-Kosten pro Baum.
 * Partikel: `CPUParticles2D` (kompatibel mit GL Compatibility/Web), One-Shot, selbstfreigebend.
-* Arbeiter (Phase 4) werden **nicht** als einzelne simulierte Nodes modelliert: Produktion = Rate × Anzahl,
-  Darstellung zeigt nur eine begrenzte Zahl animierter Figuren.
-* Offline-Fortschritt: aktuell 1-s-Schritte (8 h = 28 800 Ticks, < 50 ms). Sobald Produktionsraten existieren,
-  werden konstante Raten in geschlossener Form berechnet und nur ereignisbehaftete Teile schrittweise.
+* Arbeiter werden **nicht** als einzelne simulierte Nodes modelliert: Produktion = Rate × Anzahl (~2 µs pro
+  Frame bei 453 Arbeitern), die Szene zeigt höchstens 8 animierte Figuren.
+* Offline-Fortschritt: ein Aufruf, O(1) – 8 h in ~11 µs (vorher 28 800 Schritte).
 
 ## 8. Architekturentscheidungen (ADR-Kurzform)
 
@@ -127,6 +138,10 @@ Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine n
 | 12 | Audio synthetisiert statt Audiodateien | 0 € Budget, keine Lizenzfragen, winzige Repo-Größe |
 | 13 | Einstellungen getrennt vom Spielstand | Reset löscht Fortschritt, nicht die Lautstärke; anderes Format (ConfigFile) |
 | 14 | Balancing per Simulator auf echtem `GameState` | Reproduzierbar, in CI testbar, keine Parallel-Formeln |
+| 15 | Arbeiter als Zähler × Rate mit geschlossener Form | Konstante Kosten pro Tick, exakter Offline-Fortschritt, kein Schrittfehler |
+| 16 | Engpass min(Fällkraft, Nachwuchs) statt verbrauchter Baum-Slots | Eigener Wald des Spielers bleibt unberührt; Förster bekommen eine klare Aufgabe |
+| 17 | Arbeiter geben keine XP | Level bleiben an aktives Spiel gebunden und schalten Arbeiter frei |
+| 18 | Web-Build Single-Threaded | Läuft ohne COOP/COEP-Header auf jedem statischen Hoster |
 
 ## 9. Tests & Werkzeuge
 
@@ -137,6 +152,8 @@ Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine n
   (Godots `--import` endet auch bei Skriptfehlern mit 0).
 * `tools/build_catalog.gd` – regeneriert `resources/catalog.tres` deterministisch nach neuen Inhalten.
 * `tools/balance_report.gd` – Balancing-Bericht als Markdown (siehe [BALANCING.md](BALANCING.md)).
-* `tools/capture_screenshots.sh` – rendert 8 QA-Szenen unter Xvfb (inkl. Werkstatt, Pause, Einstellungen).
-* CI (`.github/workflows/tests.yml`): Godot laden (`curl -f`), Import prüfen, Katalog auf Aktualität prüfen
-  (`git diff --exit-code`), Tests, Balancing-Bericht als Artefakt.
+* `tools/capture_screenshots.sh` – rendert 11 QA-Szenen unter Xvfb (inkl. Werkstatt, Pause, Einstellungen, Arbeiter, Willkommen zurück).
+* `tools/export_web.sh` / `tools/measure_web.js` – Web-Export und Messung in Chromium ([WEB_BUILD.md](WEB_BUILD.md)).
+* CI (`.github/workflows/tests.yml`): Job `test` – Godot laden (`curl -f`), Import prüfen, Katalog auf Aktualität
+  prüfen (`git diff --exit-code`), Tests, Balancing-Bericht als Artefakt. Job `web-export` – Vorlagen (gecacht),
+  Web-Export, Start in Chromium ohne Konsolenfehler, Build als Artefakt.

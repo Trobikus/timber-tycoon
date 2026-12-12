@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WorkerDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/worker_definition.gd" id="1_wk"]
+
+[resource]
+script = ExtResource("1_wk")
+id = &"forester"
+display_name = "Förster"
+description = "Pflanzt im Hinterwald nach und erhöht, wie viel Holz die Gehilfen fällen können."
+role = 1
+rate = 0.5
+base_supply = 1.5
+base_cost = 180.0
+cost_growth = 1.22
+required_level = 5
+rate_label = "Holz/s Nachwuchs"
+sort_order = 1

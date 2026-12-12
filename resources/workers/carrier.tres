@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WorkerDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/worker_definition.gd" id="1_wk"]
+
+[resource]
+script = ExtResource("1_wk")
+id = &"carrier"
+display_name = "Holzträger"
+description = "Bringt Holz aus dem Lager zum Händler und verkauft es automatisch."
+role = 2
+rate = 1.0
+base_supply = 0.0
+base_cost = 150.0
+cost_growth = 1.25
+required_level = 5
+rate_label = "Holz/s Verkauf"
+sort_order = 2

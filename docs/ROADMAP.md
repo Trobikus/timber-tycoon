@@ -31,11 +31,19 @@ Legende: ✅ erledigt · 🔄 in Arbeit · ⬜ offen
 - ✅ Balancing-Pass der ersten 15 Minuten mit reproduzierbarem Simulator ([BALANCING.md](BALANCING.md))
 - ✅ CI: Importfehler und Laufzeit-Skriptfehler lassen den Build scheitern; Katalog-Prüfung; Balancing-Bericht
 
-## Phase 4 – Automation
-- ⬜ Arbeiter (Holzfäller, Träger, Förster) als Rate × Anzahl
-- ⬜ Arbeiterverbesserungen, Spezialisierung
-- ⬜ Automatische Produktion, Setzlinge, Baumschule
-- ⬜ Offline-Ertrag mit Faktor und Upgrade
+## Phase 4 – Automation ✅ (Kern)
+- ✅ Arbeiter (Holzfäller-Gehilfe, Förster, Holzträger) als Rate × Anzahl, datengetrieben
+- ✅ Natürlicher Engpass: Gehilfen fällen nie mehr, als der Hinterwald nachwächst
+- ✅ Arbeiterverbesserungen: Werkzeugschuppen, Baumschule, Ochsenkarren
+- ✅ Automatischer Verkauf durch Holzträger
+- ✅ Offline-Ertrag mit Faktor (50 %) und Upgrade „Nachtwache“ (bis 100 %), exakt in einem Schritt
+- ✅ Nachholen nach Tab-/App-Pause (Browser-Tab im Hintergrund, Mobile)
+- ✅ Mehrfachkauf ×1 / ×10 / Max für Upgrades und Arbeiter
+- ✅ Sichtbare Arbeiter in der Szene, Betriebs-Panel mit Engpass-Hinweis
+- ✅ Spielstand v3 mit Migration v2 → v3
+- ✅ Balancing der ersten Stunde, Web-Build mit CI-Export und Messung ([WEB_BUILD.md](WEB_BUILD.md))
+- ⬜ Spezialisierungen von Arbeitern (verschoben: braucht mehr Rollen, sinnvoll mit dem Sägewerk in Phase 5)
+- ⬜ Setzlinge als eigene Ressource (verschoben: die Baumschule deckt den Nachwuchs vorerst als Upgrade ab)
 
 ## Phase 5 – Economy
 - ⬜ Sägewerk, Bretterproduktion, Puffer/Lager
@@ -51,10 +59,9 @@ Legende: ✅ erledigt · 🔄 in Arbeit · ⬜ offen
 ## Technische Schulden / Risiken
 | Thema | Risiko | Maßnahme |
 |---|---|---|
+| Passiver Anteil nach 60 min 83–88 % | Eigenes Fällen verliert an Gewicht | Prestige-Design (Phase 6) |
+| Komfort-Gewicht im Balancing-Modell | Wert von Trägern/Nachtwache ist angenommen | Spieltests |
 | Standardschrift von Godot | Wirkt weniger „cartoonig“ | OFL-Schrift (z. B. rund, verspielt) prüfen – Entscheidung mit Studio |
-| Web-Export | Gerendert, aber noch nicht gebaut/gemessen | Export-Preset + Messung in Phase 4 |
-| Fortschrittslücke ab ~20 min | Spieler wartet bis zu 8 min auf die nächste Axt | Arbeiter/Automation (Phase 4) |
+| Web-Build | 9,3 MB gzip (Engine), FPS nur mit Software-Rendering gemessen | Messung auf echten Geräten (Phase 7) |
 | Audio nur synthetisch | Klang wirkt einfach; Musik ist eine 8-Takt-Schleife | Sounddesign-Pass in Phase 7 |
-| Kein Bulk-Kauf in der Werkstatt | Viele Klicks im späteren Spiel | ×10/Max-Kauf mit `EconomyMath.bulk_cost` (Phase 4) |
-| Offline-Schritte | 1-s-Ticks skalieren nicht mit vielen Systemen | Geschlossene Formeln für konstante Raten (Phase 4) |
 | Klick-Ziel auf Mobile | Trefferflächen evtl. zu klein | Touch-Test, ggf. größere Hitboxen |

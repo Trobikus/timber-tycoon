@@ -9,7 +9,14 @@ enum Effect {
 	WOOD_PRICE,   ## multiplies the coins received per wood
 	SWING_SPEED,  ## multiplies swing speed (shorter time between hits)
 	REGROWTH,     ## multiplies how fast felled trees grow back
+	WORKER_OUTPUT,  ## multiplies what woodcutters fell per second
+	FORESTRY,     ## multiplies the regrowth capacity of the back woods
+	HAULING,      ## multiplies what carriers sell per second
+	OFFLINE,      ## multiplies the share of production earned while away
 }
+
+## Workshop tab the upgrade is listed in.
+enum Category { TOOLS, BUSINESS }
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -33,6 +40,7 @@ enum Effect {
 @export_group("Presentation")
 ## Short label of the affected stat, e.g. "Schaden".
 @export var stat_label: String = ""
+@export var category: Category = Category.TOOLS
 @export var sort_order: int = 0
 
 
@@ -42,6 +50,11 @@ func cost_for_level(current_level: int) -> float:
 
 func multiplier_at(level: int) -> float:
 	return 1.0 + effect_per_level * clampi(level, 0, max_level)
+
+
+## Total cost of the next `count` levels from `current_level` (no clamping).
+func bulk_cost(current_level: int, count: int) -> float:
+	return EconomyMath.bulk_cost(base_cost, cost_growth, current_level, count)
 
 
 ## Player level required to buy the step `current_level -> current_level + 1`.

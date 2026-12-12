@@ -1,6 +1,6 @@
 # Timber Tycoon – Game Design Document
 
-> Stand: v0.2 (Phase 3) · Studio: Grimoire Interactive · Engine: Godot 4.8 · Sprache: GDScript
+> Stand: v0.3 (Phase 4) · Studio: Grimoire Interactive · Engine: Godot 4.8 · Sprache: GDScript
 
 ## 1. High Concept
 
@@ -34,8 +34,10 @@ Gebäude entstehen, der gemütliche Wald wird schrittweise zum industriellen For
 | **Meso** | Arbeiter, Spezialisierungen, Sägewerk, Produktionsketten | 4–5 |
 | **Macro** | Regionen, Forschung, Prestige | 6 |
 
-### Core Loop (Phase 3)
+### Core Loop (Phase 4)
 `Baum anklicken → Holzfäller läuft hin und schlägt zu → Baum fällt → Holz + XP → Holz verkaufen → Axt oder Werkstatt-Upgrade kaufen → schneller fällen, mehr verdienen`
+
+Ab Level 4 kommt der **Betrieb** dazu: `Münzen → Gehilfen / Förster / Träger → Holz und Münzen pro Sekunde (auch offline) → mehr Arbeiter und Betriebs-Upgrades`. Das eigene Fällen bringt XP und Level, die Arbeiter freischalten.
 Gefällte Bäume wachsen nach (Stumpf → Setzling → Baum).
 
 ### Erweiterter Loop (Zielbild)
@@ -46,8 +48,8 @@ Gefällte Bäume wachsen nach (Stumpf → Setzling → Baum).
 
 | Ressource | Quelle | Verwendung | Status |
 |---|---|---|---|
-| Holz | Bäume fällen, Arbeiter | Verkauf, Verarbeitung | ✅ |
-| Münzen (Geld) | Verkauf | Werkzeuge, Arbeiter, Gebäude | ✅ |
+| Holz | Bäume fällen, Gehilfen | Verkauf (von Hand oder durch Träger), Verarbeitung | ✅ |
+| Münzen (Geld) | Verkauf | Werkzeuge, Upgrades, Arbeiter, Gebäude | ✅ |
 | Erfahrung (XP) | Fällen | Level → Freischaltungen | ✅ |
 | Baumsetzlinge | seltene Drops, Baumschule | Wald gezielt bepflanzen | geplant (P4) |
 | Forschungspunkte | Försterei | Technologie-Baum | geplant (P6) |
@@ -79,12 +81,18 @@ Goldene Prunkaxt (8, 450, Lvl 4) → Doppelaxt (16, 2 500, Lvl 7) → Titanaxt (
 Kaufknöpfe sind gesperrt, solange Münzen oder Level fehlen; ein Klick darauf erklärt den Grund
 („Dir fehlen noch 12 Münzen.“, „Erfordert Holzfäller-Level 3.“). Jedes Level-up schenkt `5 × Level` Münzen.
 
-**Komfort**: Pause-Menü (`Esc`), Einstellungen (Lautstärke Master/Musik/Effekte, Vollbild, Spielstand
+**Arbeiter** (`resources/workers/*.tres`): Holzfäller-Gehilfe (fällt im Hinterwald, ab Level 4), Förster
+(lässt den Hinterwald schneller nachwachsen, ab Level 5), Holzträger (verkauft Holz automatisch, ab Level 5).
+Gehilfen fällen nie mehr, als nachwächst – wer nur Gehilfen einstellt, sieht den Hinweis auf Förster.
+Offline arbeiten sie mit 50 % weiter, mit der Nachtwache bis 100 %. Details: [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md).
+
+**Komfort**: Mehrfachkauf ×1 / ×10 / Max, Pause-Menü (`Esc`), Einstellungen (Lautstärke Master/Musik/Effekte, Vollbild, Spielstand
 zurücksetzen mit Sicherheitsabfrage), prozedurale Sounds und Musik.
 
 ## 6. Bewusst verschoben / gestrichen
 
-* **Klick-Kombos / kritische Treffer**: erst sinnvoll, wenn Arbeiter das manuelle Fällen relativieren (P4).
+* **Klick-Kombos / kritische Treffer**: Kandidat, um aktives Fällen neben den Arbeitern aufzuwerten (offen).
+* **Arbeiter-Spezialisierungen, Setzlinge als Ressource**: auf Phase 5 verschoben (siehe Roadmap).
 * **Wetter/Jahreszeiten**: hoher Grafikaufwand, geringer Spielwert für den Start – frühestens Phase 7.
 * **Zufällige Events mit Popups**: unterbrechen den Idle-Charakter; wenn überhaupt, als optionale Weltobjekte.
 

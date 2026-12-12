@@ -2,13 +2,14 @@ class_name Hud
 extends CanvasLayer
 ## Heads-up display. Composes the UI components, connects them to GameState
 ## actions and turns simulation signals into feedback. Also owns the menu flow
-## (pause → settings → confirm). Runs while paused so the menus work.
+## (pause » settings » confirm). Runs while paused so the menus work.
 
 var state: GameState
 
 var resource_bar: ResourceBar
 var action_panel: ActionPanel
 var upgrade_panel: UpgradePanel
+var worker_panel: WorkerPanel
 var toast: Toast
 var pause_menu: PauseMenu
 var settings_menu: SettingsMenu
@@ -18,6 +19,11 @@ var _root: Control
 var _hint: PanelContainer
 var _banner: Label
 var _menu_layer: Control
+## Ledger changes arrive every frame once workers produce; the HUD coalesces
+## them and redraws at most REFRESH_INTERVAL seconds apart.
+const REFRESH_INTERVAL := 0.1
+var _dirty := false
+var _since_refresh := 0.0
 
 
 func _ready() -> void:
@@ -36,6 +42,9 @@ func _ready() -> void:
 	upgrade_panel = UpgradePanel.new()
 	_root.add_child(upgrade_panel)
 	upgrade_panel.buy_requested.connect(_on_buy_upgrade)
+	worker_panel = WorkerPanel.new()
+	_root.add_child(worker_panel)
+	worker_panel.hire_requested.connect(_on_hire_worker)
 	action_panel = ActionPanel.new()
 	_root.add_child(action_panel)
 	action_panel.sell_requested.connect(_on_sell_pressed)
@@ -69,6 +78,7 @@ func _bind_state(new_state: GameState) -> void:
 	state.purchase_failed.connect(_on_purchase_failed)
 	state.forest.tree_felled.connect(_on_tree_felled)
 	upgrade_panel.build(state)
+	worker_panel.build(state)
 	refresh(false)
 
 
@@ -90,10 +100,19 @@ func refresh(animate: bool = true) -> void:
 	resource_bar.refresh(state, animate)
 	action_panel.refresh(state)
 	upgrade_panel.refresh(state)
+	worker_panel.refresh(state)
+	_dirty = false
+	_since_refresh = 0.0
 
 
 func _on_ledger_changed(_id: StringName, _amount: float, _delta: float) -> void:
-	refresh(true)
+	_dirty = true
+
+
+func _process(delta: float) -> void:
+	_since_refresh += delta
+	if _dirty and _since_refresh >= REFRESH_INTERVAL:
+		refresh(true)
 
 
 # --- Actions ----------------------------------------------------------------------
@@ -103,14 +122,19 @@ func _on_sell_pressed() -> void:
 	if coins > 0.0:
 		UiKit.flash(resource_bar.coin_label)
 		toast.show_message("+%s Münzen verdient" % EconomyMath.format_number(coins), true)
+	refresh(true)
 
 
 func _on_tool_upgrade_pressed() -> void:
 	state.upgrade_tool()
 
 
-func _on_buy_upgrade(id: StringName) -> void:
-	state.buy_upgrade(id)
+func _on_buy_upgrade(id: StringName, amount: int = 1) -> void:
+	state.buy_upgrade(id, amount)
+
+
+func _on_hire_worker(id: StringName, amount: int = 1) -> void:
+	state.hire_worker(id, amount)
 
 
 func _on_purchase_succeeded(kind: StringName, id: StringName) -> void:
@@ -119,7 +143,11 @@ func _on_purchase_succeeded(kind: StringName, id: StringName) -> void:
 	if kind == &"upgrade":
 		var def := state.upgrades.get_def(id)
 		target = upgrade_panel.rows.get(id)
-		text = "%s → Stufe %d" % [def.display_name, state.upgrades.level_of(id)]
+		text = "%s » Stufe %d" % [def.display_name, state.upgrades.level_of(id)]
+	elif kind == &"worker":
+		var wdef := state.workers.get_def(id)
+		target = worker_panel.rows.get(id)
+		text = "%s eingestellt – jetzt %d" % [wdef.display_name, state.workers.count_of(id)]
 	else:
 		target = action_panel.tool_card()
 		text = "%s gekauft!" % state.tools.current().display_name
@@ -128,14 +156,20 @@ func _on_purchase_succeeded(kind: StringName, id: StringName) -> void:
 		UiKit.flash(target)
 		UiKit.sparkle(_root, target.get_global_rect().get_center())
 	toast.show_message(text, true)
+	refresh(true)
 
 
 func _on_purchase_failed(kind: StringName, id: StringName, result: Purchase.Result, detail: Dictionary) -> void:
-	var target: Control = upgrade_panel.rows.get(id) if kind == &"upgrade" else action_panel.tool_card()
+	var target: Control = action_panel.tool_card()
+	if kind == &"upgrade":
+		target = upgrade_panel.rows.get(id)
+	elif kind == &"worker":
+		target = worker_panel.rows.get(id)
 	if target:
 		UiKit.shake(target)
 		UiKit.flash(target, Color(1.4, 0.75, 0.7))
 	toast.show_message(Purchase.message(result, detail), false)
+	refresh(true)
 
 
 func _on_level_up(level: int) -> void:
@@ -323,12 +357,35 @@ func _show_offline_popup(summary: Dictionary) -> void:
 	var parts := UiKit.modal(_menu_layer, 540, "Willkommen zurück!")
 	var dim: Control = parts[0]
 	var v: VBoxContainer = parts[1]
-	var mins := int(summary.get("seconds", 0.0) / 60.0)
-	var body := UiKit.label("Du warst %d Minuten weg.\nGefällte Bäume sind in der Zwischenzeit nachgewachsen." % mins, 21)
+	var body := UiKit.label(offline_summary_text(summary), 21)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(body)
 	var ok := Button.new()
 	ok.text = "Weiter fällen"
 	ok.pressed.connect(dim.queue_free)
 	v.add_child(ok)
 	UiKit.pop_in.call_deferred(parts[2])
+
+
+## Text of the welcome-back popup: away time, worker earnings and the share
+## of production earned offline.
+static func offline_summary_text(summary: Dictionary) -> String:
+	var mins := int(summary.get("seconds", 0.0) / 60.0)
+	var away := "%d Std. %d Min." % [mins / 60, mins % 60] if mins >= 60 else "%d Minuten" % mins
+	var lines := PackedStringArray(["Du warst %s weg." % away])
+	var gains: Dictionary = summary.get("gains", {})
+	var wood: float = gains.get(ResourceIds.WOOD, 0.0)
+	var coins: float = gains.get(ResourceIds.COINS, 0.0)
+	if wood > 0.0 or coins > 0.0:
+		var parts := PackedStringArray()
+		if wood >= 1.0:
+			parts.append("+%s Holz" % EconomyMath.format_number(wood))
+		if coins >= 1.0:
+			parts.append("+%s Münzen" % EconomyMath.format_number(coins))
+		lines.append("Deine Arbeiter haben verdient: %s" % ", ".join(parts))
+		var factor: float = summary.get("factor", 0.0)
+		lines.append("(Offline-Ertrag: %d %%%s)" % [roundi(factor * 100.0), " – mehr mit der Nachtwache" if factor < 0.999 else ""])
+	else:
+		lines.append("Gefällte Bäume sind in der Zwischenzeit nachgewachsen.")
+	return "\n".join(lines)

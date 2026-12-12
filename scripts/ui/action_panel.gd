@@ -98,7 +98,7 @@ func refresh(state: GameState) -> void:
 			Purchase.Result.NOT_ENOUGH_COINS:
 				_tool_reason.text = "Noch %s Münzen · Schaden %s" % [EconomyMath.format_number(ceilf(nxt.price - l.get_amount(ResourceIds.COINS))), EconomyMath.format_number(nxt.damage)]
 			_:
-				_tool_reason.text = "Axt-Schaden %s → %s" % [EconomyMath.format_number(cur.damage), EconomyMath.format_number(nxt.damage)]
+				_tool_reason.text = "Axt-Schaden %s » %s" % [EconomyMath.format_number(cur.damage), EconomyMath.format_number(nxt.damage)]
 	upgrade_button.disabled = check != Purchase.Result.OK
 
 

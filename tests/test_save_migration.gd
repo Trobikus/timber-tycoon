@@ -50,3 +50,29 @@ func test_future_version_loads_best_effort() -> void:
 
 func test_save_versions_are_in_sync() -> void:
 	assert_eq(GameState.SAVE_VERSION, SaveMigrations.CURRENT)
+
+
+## A save written by v0.2 (Phase 3, format version 2, before workers existed).
+const V2_SAVE := {
+	"version": 2,
+	"ledger": {"amounts": {"wood": 5.0, "coins": 900.0, "xp": 400.0}, "lifetime": {"wood": 900.0, "coins": 2000.0, "xp": 400.0}},
+	"progression": {"level": 6, "xp_into_level": 3.0},
+	"tools": {"tier": 3},
+	"upgrades": {"axe_sharpness": 7, "timber_trade": 4},
+	"forest": {"slots": []},
+	"stats": {"play_seconds": 800.0, "trees_felled": 300},
+	"last_tick_unix": 1700000000.0,
+}
+
+
+func test_v2_migrates_to_v3_without_workers() -> void:
+	var migrated := SaveMigrations.migrate(V2_SAVE)
+	assert_eq(int(migrated.version), 3)
+	assert_eq(migrated.workers, {})
+	assert_eq(migrated.upgrades, V2_SAVE.upgrades, "upgrades kept")
+	var s := GameState.new(catalog(), 5)
+	s.from_dict(V2_SAVE)
+	assert_eq(s.upgrades.level_of(&"axe_sharpness"), 7)
+	assert_eq(s.workers.total_count(), 0)
+	assert_near(s.wood_hauled, 0.0)
+	assert_eq(int(s.to_dict().version), 3)

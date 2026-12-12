@@ -9,7 +9,7 @@ Start as a humble lumberjack and build your own timber empire.
 
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![GDScript](https://img.shields.io/badge/language-GDScript-355570)
-![Status](https://img.shields.io/badge/status-core%20gameplay-orange)
+![Status](https://img.shields.io/badge/status-automation-orange)
 ![License](https://img.shields.io/badge/code-MIT-green)
 
 ![Timber Tycoon – forest scene](docs/screenshots/02_chopping.png)
@@ -36,14 +36,19 @@ regrow from stumps, and the cosy forest slowly turns into an industrial forestry
 
 | Playable now | Planned |
 |---|---|
-| Animated forest scene with parallax mountains, clouds, birds and wind | Workers & automation |
-| Stylised lumberjack with walk, idle and chop animations (speed follows upgrades) | Sawmill & production chains |
+| Animated forest scene with parallax mountains, clouds, birds and wind | Research & prestige |
+| Stylised lumberjack with walk, idle and chop animations (speed follows upgrades) | Production chains |
 | Three tree species (birch, pine, oak) with unique procedural art | Research tree |
 | Falling trees, wood chips, leaves, dust, flying logs | New forest regions |
 | Forest regeneration (stump → sapling → tree) | Prestige system |
-| Wood, coins, XP & levels with coin rewards, selling, six axe tiers | Bulk buying |
-| **Workshop**: five data-driven upgrades (sharpness, stamina, timber trade, swing speed, reforestation) | Web & mobile builds |
+| Wood, coins, XP & levels with coin rewards, selling, six axe tiers | Sawmill & boards |
+| **Workshop**: nine data-driven upgrades in two tabs (own tools / business) | Mobile builds |
 | Purchase feedback: disabled buttons, reasons for failed purchases, effect preview | Full sound design pass |
+| **Workers**: woodcutter helpers, foresters and carriers (rate × count) – visible in the forest | |
+| Natural bottleneck: helpers never fell more than the back woods regrow | |
+| Bulk buying ×1 / ×10 / Max | |
+| Offline earnings (50 %, up to 100 % with the *night watch* upgrade), also after a hidden browser tab | |
+| **Web build** (single-threaded, any static host) exported and smoke-tested in CI | |
 | **Pause menu** (Esc) that really stops the simulation | |
 | **Settings**: master / music / effects volume, fullscreen, save reset with confirmation | |
 | Procedurally synthesised sound effects and music – no audio files | |
@@ -55,6 +60,10 @@ regrow from stumps, and the cosy forest slowly turns into an industrial forestry
 |---|---|---|
 | ![](docs/screenshots/01_forest_start.png) | ![](docs/screenshots/03_tree_falling.png) | ![](docs/screenshots/05_progress_upgrades.png) |
 
+| Workers in the forest | Business upgrades & bulk buying | Welcome back (offline earnings) |
+|---|---|---|
+| ![](docs/screenshots/09_workers.png) | ![](docs/screenshots/10_business_upgrades.png) | ![](docs/screenshots/11_welcome_back.png) |
+
 | Pause menu | Settings | Reset confirmation |
 |---|---|---|
 | ![](docs/screenshots/06_pause_menu.png) | ![](docs/screenshots/07_settings.png) | ![](docs/screenshots/08_reset_confirmation.png) |
@@ -64,7 +73,8 @@ regrow from stumps, and the cosy forest slowly turns into an industrial forestry
 | Input | Action |
 |---|---|
 | Left click on a tree | Walk there and chop (up to 3 queued swings) |
-| Workshop panel (left) | Buy upgrades – greyed out buttons explain what is missing |
+| Workshop panel (right) | Buy upgrades (tabs *Werkzeug* / *Betrieb*) – greyed out buttons explain what is missing |
+| Business panel (left, from level 3) | Hire workers; ×1 / ×10 / Max switches the amount |
 | Sell / axe buttons (bottom) | Sell all wood, buy the next axe |
 | `Esc` or ⏸ button | Pause menu (resume, settings, reset, quit) |
 | ⚙ button | Settings |
@@ -99,17 +109,24 @@ GODOT=/path/to/godot tools/run_tests.sh --filter=save
 `run_tests.sh` first imports the project and fails on any script error (Godot's `--import` exits 0 even then),
 and the test runner turns every engine/script error logged during a test into a failure.
 
-Balancing report for the first 15 minutes (see [docs/BALANCING.md](docs/BALANCING.md)):
+Balancing report (first 15 minutes by default, `--seconds=3600` for the first hour) (see [docs/BALANCING.md](docs/BALANCING.md)):
 ```bash
 godot --headless --path . -s res://tools/balance_report.gd -- --seconds=900
 ```
 Screenshots for visual QA (needs `xvfb-run` on Linux): `tools/capture_screenshots.sh`.
 
+### Web build
+
+```bash
+GODOT=/path/to/godot tools/export_web.sh   # needs the Godot 4.8 web export templates
+```
+Serve `build/web/` with any static web server. Details and measurements: [docs/WEB_BUILD.md](docs/WEB_BUILD.md).
+
 ## Project status
 
-**Phases 1–3 are complete**: foundation, visual prototype and core gameplay (data-driven upgrades, workshop UI,
-pause menu, settings, procedural audio, balancing of the first 15 minutes). Next up: Phase 4 – automation
-(workers).
+**Phases 1–4 are complete**: foundation, visual prototype, core gameplay and automation (workers with a natural
+bottleneck, worker upgrades, bulk buying, offline earnings, web build, balancing of the first hour).
+Next up: Phase 5 – economy (sawmill, boards, production chains).
 See the full [roadmap](docs/ROADMAP.md).
 
 ## Documentation
@@ -119,6 +136,7 @@ See the full [roadmap](docs/ROADMAP.md).
 * [Gameplay Systems](docs/GAMEPLAY_SYSTEMS.md)
 * [Progression Design](docs/PROGRESSION_DESIGN.md)
 * [Balancing](docs/BALANCING.md)
+* [Web Build](docs/WEB_BUILD.md)
 * [Visual Direction](docs/VISUAL_DIRECTION.md)
 * [Roadmap](docs/ROADMAP.md)
 
