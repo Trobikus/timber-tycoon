@@ -49,6 +49,7 @@ regrow from stumps, and the cosy forest slowly turns into an industrial forestry
 | Bulk buying ×1 / ×10 / Max | |
 | Offline earnings (50 %, up to 100 % with the *night watch* upgrade), also after a hidden browser tab | |
 | **Web build** (single-threaded, any static host) exported and smoke-tested in CI | |
+| **Windows build**: single `TimberTycoon.exe` published as a GitHub Release | |
 | **Pause menu** (Esc) that really stops the simulation | |
 | **Settings**: master / music / effects volume, fullscreen, save reset with confirmation | |
 | Procedurally synthesised sound effects and music – no audio files | |
@@ -121,6 +122,18 @@ Screenshots for visual QA (needs `xvfb-run` on Linux): `tools/capture_screenshot
 GODOT=/path/to/godot tools/export_web.sh   # needs the Godot 4.8 web export templates
 ```
 Serve `build/web/` with any static web server. Details and measurements: [docs/WEB_BUILD.md](docs/WEB_BUILD.md).
+
+### Windows build & releases
+
+Download the latest `TimberTycoon.exe` from the [Releases page](https://github.com/Trobikus/timber-tycoon/releases)
+(unsigned, so Windows SmartScreen may ask once: *More info → Run anyway*). Local export:
+```bash
+GODOT=/path/to/godot tools/export_windows.sh   # needs windows_release_x86_64.exe from the Godot 4.8 export templates
+```
+To publish a release, bump `application/config/version` in `project.godot`, then push a matching tag
+(`git tag v0.2.0 && git push origin v0.2.0`) or run *Actions → Windows Release → Run workflow*. The workflow runs the
+tests, exports the `.exe` (PCK embedded), smoke-tests it and attaches `TimberTycoon.exe`, a zip and `SHA256SUMS.txt`
+to the GitHub Release.
 
 ## Project status
 
