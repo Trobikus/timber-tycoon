@@ -1,0 +1,122 @@
+name: Windows Release
+
+# Builds TimberTycoon.exe (Godot 4.8, x86_64, PCK embedded) and publishes it as a
+# GitHub Release asset.
+#  - Push a tag "vX.Y.Z" (must match application/config/version in project.godot)
+#  - or run it manually (Actions > Windows Release > Run workflow)
+#  - Pull requests that touch the export setup only build the .exe as a CI artifact.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (empty = v + version from project.godot)"
+        required: false
+        default: ""
+      prerelease:
+        description: "Mark as pre-release"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - export_presets.cfg
+      - tools/export_windows.sh
+      - .github/workflows/release-windows.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.8"
+      GODOT: ./godot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Determine version and tag
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
+          [ -n "$VERSION" ] || { echo "::error::config/version missing in project.godot"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+            if [ "$TAG" != "v$VERSION" ]; then
+              echo "::error::Tag $TAG does not match project version $VERSION (expected v$VERSION)"; exit 1
+            fi
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v$VERSION"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, tag $TAG"
+      - name: Download Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          rm godot.zip
+      - name: Cache Windows export template
+        id: templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-windows-templates-${{ env.GODOT_VERSION }}
+      - name: Install Windows export template
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$DEST"
+          unzip -o -j -q templates.tpz "templates/windows_release_x86_64.exe" "templates/version.txt" -d "$DEST"
+          rm templates.tpz
+      - name: Import project
+        run: tools/check_import.sh
+      - name: Run tests
+        run: ./godot --headless --path . -s res://tests/run_tests.gd -- --no-save
+      - name: Export Windows build (+ smoke test)
+        run: tools/export_windows.sh
+      - name: Package
+        id: package
+        run: |
+          NAME="TimberTycoon-${{ steps.version.outputs.tag }}-windows-x64"
+          mkdir -p dist
+          cp build/windows/TimberTycoon.exe "dist/TimberTycoon.exe"
+          (cd build/windows && zip -9 -q "../../dist/${NAME}.zip" TimberTycoon.exe)
+          (cd dist && sha256sum TimberTycoon.exe "${NAME}.zip" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/${{ steps.package.outputs.name }}.zip
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          FLAGS=()
+          [ "$PRERELEASE" = "true" ] && FLAGS+=(--prerelease)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists – replacing assets"
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --target "$GITHUB_SHA" \
+              --title "Timber Tycoon $TAG" \
+              --generate-notes \
+              "${FLAGS[@]}"
+          fi
