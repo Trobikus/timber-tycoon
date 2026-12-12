@@ -3,6 +3,10 @@ extends Node2D
 ## Builds and runs the central forest scene. It owns no game rules: it turns
 ## player input into GameState actions and GameState signals into visuals.
 
+## Presentation events other systems (audio) can react to.
+signal tree_landed
+signal wood_collected
+
 const SKY_SHADER := preload("res://shaders/sky.gdshader")
 const TREE_SCENE := preload("res://scenes/forest/tree_view.tscn")
 const LUMBERJACK_SCENE := preload("res://scenes/characters/lumberjack.tscn")
@@ -75,12 +79,14 @@ func _bind_state(new_state: GameState) -> void:
 		tree_views.append(view)
 	if lumberjack == null:
 		lumberjack = LUMBERJACK_SCENE.instantiate()
-		lumberjack.position = HOME_POS
-		lumberjack.scale = Vector2.ONE * depth_scale(HOME_POS.y)
 		_world.add_child(lumberjack)
 		lumberjack.impact.connect(_on_impact)
 		lumberjack.swing_finished.connect(_on_swing_finished)
+	lumberjack.reset_to(HOME_POS, depth_scale(HOME_POS.y))
+	_held_slot = -1
 	lumberjack.set_tool(state.tools.current())
+	_apply_stats()
+	state.stats_changed.connect(_apply_stats)
 	state.tree_chopped.connect(_on_tree_chopped)
 	state.forest.tree_felled.connect(_on_tree_felled)
 	state.forest.tree_sprouted.connect(_on_tree_sprouted)
@@ -90,10 +96,15 @@ func _bind_state(new_state: GameState) -> void:
 	_woodpile.set_wood(state.ledger.get_amount(ResourceIds.WOOD))
 
 
+func _apply_stats() -> void:
+	lumberjack.move_speed = state.move_speed()
+	lumberjack.swing_speed_scale = state.swing_speed_multiplier()
+
+
 func _disconnect_state() -> void:
 	for c in state.tree_chopped.get_connections():
 		state.tree_chopped.disconnect(c.callable)
-	for sig in [state.forest.tree_felled, state.forest.tree_sprouted, state.forest.tree_regrown, state.tools.tool_changed, state.ledger.changed]:
+	for sig in [state.stats_changed, state.forest.tree_felled, state.forest.tree_sprouted, state.forest.tree_regrown, state.tools.tool_changed, state.ledger.changed]:
 		for c in sig.get_connections():
 			if c.callable.get_object() == self:
 				sig.disconnect(c.callable)
@@ -190,12 +201,14 @@ func _on_tree_landed(view: TreeView, crown_pos: Vector2) -> void:
 	_fx.dust(ground, view.species.crown_width * 0.8 * view.scale.x)
 	_fx.dust(view.global_position + Vector2(view.species.height * 0.35 * view.scale.x, 0), 120)
 	_shake(9.0, 0.35)
+	tree_landed.emit()
 
 
 func _on_tree_fall_finished(view: TreeView) -> void:
 	var sp := view.species
 	var mid := view.global_position + Vector2(sp.height * 0.45 * view.scale.x * view.fall_direction, -20)
 	_fx.logs(mid, int(sp.wood_yield) + 2)
+	wood_collected.emit()
 	_fx.floating_text(mid + Vector2(0, -60), "+%s Holz" % EconomyMath.format_number(sp.wood_yield), Palette.WOOD_LIGHT, 40)
 	_fx.floating_text(mid + Vector2(0, -10), "+%s XP" % EconomyMath.format_number(sp.xp_yield), Palette.XP_BAR, 28)
 

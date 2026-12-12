@@ -5,6 +5,7 @@ extends Resource
 
 @export var species: Array[TreeSpecies] = []
 @export var tools: Array[ToolDefinition] = []
+@export var upgrades: Array[UpgradeDefinition] = []
 
 
 func get_species(id: StringName) -> TreeSpecies:
@@ -18,6 +19,13 @@ func get_tool_by_tier(tier: int) -> ToolDefinition:
 	for t in tools:
 		if t.tier == tier:
 			return t
+	return null
+
+
+func get_upgrade(id: StringName) -> UpgradeDefinition:
+	for u in upgrades:
+		if u.id == id:
+			return u
 	return null
 
 

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ToolDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"axe_double"
+display_name = "Doppelaxt"
+description = "Zwei Schneiden, doppelte Wirkung."
+tier = 4
+damage = 16.0
+price = 2500.0
+required_level = 7
+head_color = Color(0.32, 0.36, 0.42, 1)
+edge_color = Color(0.8, 0.88, 0.95, 1)
+handle_color = Color(0.3, 0.18, 0.12, 1)

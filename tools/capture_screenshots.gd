@@ -41,14 +41,30 @@ func _run() -> void:
 	await _shot("03_tree_falling")
 	await _seconds(0.9)
 	await _shot("04_logs_and_rewards")
-	# Progress: more wood, sell, upgrade tool.
-	forest.state.ledger.add(&"wood", 180)
-	forest.state.sell_all_wood()
-	forest.state.ledger.add(&"wood", 64)
-	forest.state.upgrade_tool()
+	# Progress: earn, buy tools and upgrades through the real game actions.
+	var st = forest.state
+	st.progression.add_xp(400.0)
+	st.ledger.add(&"wood", 900)
+	st.sell_all_wood()
+	st.upgrade_tool()
+	st.upgrade_tool()
+	for id in [&"axe_sharpness", &"axe_sharpness", &"timber_trade", &"swing_speed", &"reforestation", &"stamina"]:
+		st.buy_upgrade(id)
+	st.ledger.add(&"wood", 64)
 	forest.chop_slot(4)
 	await _seconds(2.0)
-	await _shot("05_progress_upgraded_axe")
+	await _shot("05_progress_upgrades")
+	var hud = main.get_node("Hud")
+	hud.open_pause_menu()
+	await _seconds(0.5)
+	await _shot("06_pause_menu")
+	hud.open_settings()
+	await _seconds(0.5)
+	await _shot("07_settings")
+	hud.ask_reset()
+	await _seconds(0.5)
+	await _shot("08_reset_confirmation")
+	hud.close_menus()
 	quit(0)
 
 

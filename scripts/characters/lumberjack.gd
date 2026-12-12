@@ -8,11 +8,13 @@ signal impact(slot_index: int)
 signal swing_finished(slot_index: int)
 signal arrived(slot_index: int)
 
-const WALK_SPEED := 360.0
 const MAX_QUEUED_SWINGS := 3
 const HIP := Vector2(0, -56)
 
 var tool_def: ToolDefinition
+## Walking speed in px/s and swing animation speed; set from GameState stats.
+var move_speed := 360.0
+var swing_speed_scale := 1.0
 var target_slot := -1
 var _queued_swings := 0
 var _busy := false
@@ -70,6 +72,20 @@ func cancel_swings() -> void:
 	_queued_swings = 0
 
 
+## Immediately returns to an idle pose at `pos` (used after a game reset).
+func reset_to(pos: Vector2, depth_scale: float) -> void:
+	if _move_tween:
+		_move_tween.kill()
+	_queued_swings = 0
+	_busy = false
+	_walking = false
+	target_slot = -1
+	position = pos
+	scale = Vector2.ONE * depth_scale
+	face(1.0)
+	_anim.play(&"idle")
+
+
 func is_idle() -> bool:
 	return not _busy and not _walking
 
@@ -80,7 +96,7 @@ func _walk_to(dest: Vector2, depth_scale: float) -> void:
 	_walking = true
 	face(dest.x - position.x)
 	_anim.play(&"walk")
-	var dur := maxf(position.distance_to(dest) / WALK_SPEED, 0.12)
+	var dur := maxf(position.distance_to(dest) / move_speed, 0.12)
 	_move_tween = create_tween().set_parallel(true)
 	_move_tween.tween_property(self, "position", dest, dur)
 	_move_tween.tween_property(self, "scale", Vector2.ONE * depth_scale, dur)
@@ -101,7 +117,7 @@ func _start_swing() -> void:
 	_busy = true
 	_queued_swings -= 1
 	_anim.stop()
-	_anim.play(&"chop")
+	_anim.play(&"chop", -1, swing_speed_scale)
 
 
 ## Called from the chop animation's method track at the moment of contact.

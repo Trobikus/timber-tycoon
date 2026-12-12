@@ -9,8 +9,11 @@ func _init() -> void:
 	for file in _list("res://resources/tools"):
 		catalog.tools.append(load(file) as ToolDefinition)
 	catalog.tools.sort_custom(func(a, b): return a.tier < b.tier)
+	for file in _list("res://resources/upgrades"):
+		catalog.upgrades.append(load(file) as UpgradeDefinition)
+	catalog.upgrades.sort_custom(func(a, b): return a.sort_order < b.sort_order)
 	var err := ResourceSaver.save(catalog, "res://resources/catalog.tres")
-	print("catalog: %d species, %d tools -> %s" % [catalog.species.size(), catalog.tools.size(), error_string(err)])
+	print("catalog: %d species, %d tools, %d upgrades -> %s" % [catalog.species.size(), catalog.tools.size(), catalog.upgrades.size(), error_string(err)])
 	quit(0 if err == OK else 1)
 
 

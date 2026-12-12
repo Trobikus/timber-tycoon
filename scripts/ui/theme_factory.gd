@@ -44,8 +44,15 @@ static func build() -> Theme:
 	_button_variant(t, "Button", Palette.UI_GREEN, Palette.UI_GREEN_DARK)
 	t.set_type_variation("OrangeButton", "Button")
 	_button_variant(t, "OrangeButton", Palette.UI_ORANGE, Palette.UI_ORANGE_DARK)
+	t.set_type_variation("DangerButton", "Button")
+	_button_variant(t, "DangerButton", Color(0.78, 0.24, 0.2), Color(0.5, 0.12, 0.1))
+	t.set_type_variation("WoodButton", "Button")
+	_button_variant(t, "WoodButton", Palette.UI_PANEL_LIGHT.lightened(0.12), Palette.UI_BORDER.darkened(0.3))
 	t.set_type_variation("CardPanel", "PanelContainer")
-	t.set_stylebox("panel", "CardPanel", panel_style(Palette.UI_PANEL_LIGHT, Palette.UI_BORDER.darkened(0.2), 14, 2))
+	var card := panel_style(Palette.UI_PANEL_LIGHT, Palette.UI_BORDER.darkened(0.2), 14, 2)
+	card.set_content_margin_all(10)
+	card.shadow_size = 4
+	t.set_stylebox("panel", "CardPanel", card)
 	var bar_bg := StyleBoxFlat.new()
 	bar_bg.bg_color = Color(0.1, 0.07, 0.05)
 	bar_bg.set_corner_radius_all(8)
@@ -59,6 +66,32 @@ static func build() -> Theme:
 	t.set_stylebox("background", "ProgressBar", bar_bg)
 	t.set_stylebox("fill", "ProgressBar", bar_fill)
 	t.set_color("font_color", "ProgressBar", Color(0, 0, 0, 0))
+	# Sliders: wooden groove, golden fill, round knob.
+	var groove := StyleBoxFlat.new()
+	groove.bg_color = Color(0.1, 0.07, 0.05)
+	groove.set_corner_radius_all(6)
+	groove.border_color = Palette.OUTLINE
+	groove.set_border_width_all(2)
+	groove.content_margin_top = 5
+	groove.content_margin_bottom = 5
+	var groove_fill := groove.duplicate() as StyleBoxFlat
+	groove_fill.bg_color = Palette.UI_GOLD
+	t.set_stylebox("slider", "HSlider", groove)
+	t.set_stylebox("grabber_area", "HSlider", groove_fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", groove_fill)
+	t.set_icon("grabber", "HSlider", TextureFactory.get_texture(&"knob"))
+	t.set_icon("grabber_highlight", "HSlider", TextureFactory.get_texture(&"knob_hover"))
+	# Check button toggle drawn as pill.
+	t.set_icon("checked", "CheckButton", TextureFactory.get_texture(&"toggle_on"))
+	t.set_icon("unchecked", "CheckButton", TextureFactory.get_texture(&"toggle_off"))
+	t.set_color("font_color", "CheckButton", Palette.UI_TEXT)
+	t.set_color("font_hover_color", "CheckButton", Color.WHITE)
+	t.set_color("font_pressed_color", "CheckButton", Palette.UI_TEXT)
+	t.set_color("font_hover_pressed_color", "CheckButton", Color.WHITE)
+	t.set_color("font_outline_color", "CheckButton", Palette.OUTLINE)
+	t.set_constant("outline_size", "CheckButton", 6)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		t.set_stylebox(st, "CheckButton", StyleBoxEmpty.new())
 	return t
 
 

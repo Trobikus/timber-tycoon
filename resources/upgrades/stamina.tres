@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"stamina"
+display_name = "Ausdauer"
+description = "Bessere Kondition: der Holzfäller läuft schneller zum nächsten Baum."
+effect = 1
+effect_per_level = 0.15
+max_level = 10
+base_cost = 10.0
+cost_growth = 1.5
+required_level = 1
+level_step = 0.5
+stat_label = "Lauftempo"
+sort_order = 1

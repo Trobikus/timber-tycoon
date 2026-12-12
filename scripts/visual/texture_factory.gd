@@ -21,6 +21,14 @@ static func get_texture(kind: StringName) -> Texture2D:
 			img = _log()
 		&"spark":
 			img = _soft_circle(12, 2.5)
+		&"knob":
+			img = _knob(28, Palette.UI_TEXT)
+		&"knob_hover":
+			img = _knob(28, Color.WHITE)
+		&"toggle_on":
+			img = _toggle(true)
+		&"toggle_off":
+			img = _toggle(false)
 		_:
 			img = _soft_circle(16)
 	var tex := ImageTexture.create_from_image(img)
@@ -109,4 +117,43 @@ static func _log() -> Image:
 			elif inside or back:
 				var stripe := 0.85 if (y % 4 == 0) else 1.0
 				img.set_pixel(x, y, Color(bark.r * stripe, bark.g * stripe, bark.b * stripe, 1))
+	return img
+
+
+static func _disc(img: Image, c: Vector2, r: float, col: Color) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var a := _cov(Vector2(x, y).distance_to(c) - r)
+			if a <= 0.0:
+				continue
+			var base := img.get_pixel(x, y)
+			img.set_pixel(x, y, base.blend(Color(col, col.a * a)))
+
+
+static func _knob(size: int, face: Color) -> Image:
+	var img := _blank(size, size)
+	var c := Vector2((size - 1) * 0.5, (size - 1) * 0.5)
+	_disc(img, c, size * 0.5 - 1.0, Palette.OUTLINE)
+	_disc(img, c, size * 0.5 - 4.0, face)
+	_disc(img, c + Vector2(-2, -2), size * 0.18, Color(1, 1, 1, 0.8))
+	return img
+
+
+static func _toggle(on: bool) -> Image:
+	var w := 64
+	var h := 34
+	var img := _blank(w, h)
+	var track := Palette.UI_GREEN if on else Palette.UI_DISABLED
+	var r := h * 0.5 - 1.0
+	for y in h:
+		for x in w:
+			var px := clampf(x, r, w - 1 - r)
+			var d := Vector2(x, y).distance_to(Vector2(px, (h - 1) * 0.5))
+			var a_out := _cov(d - r)
+			if a_out <= 0.0:
+				continue
+			var col := Palette.OUTLINE if d > r - 3.0 else track
+			img.set_pixel(x, y, Color(col, a_out))
+	var knob_x := w - 1 - r if on else r
+	_disc(img, Vector2(knob_x, (h - 1) * 0.5), r - 5.0, Palette.UI_TEXT)
 	return img

@@ -2,13 +2,16 @@ extends Node
 ## Autoload "Game": composition root and the single simulation loop.
 ##
 ## Responsibilities (deliberately few):
-## * create / load the GameState,
+## * create / load / reset the GameState,
 ## * advance it once per frame (one loop for the whole simulation),
-## * apply offline progress on start, autosave periodically and on exit.
+## * pause: while paused the simulation does not advance at all,
+## * apply offline progress on start, autosave periodically and on exit,
+## * own the player settings.
 ## Gameplay rules live in the systems, rendering lives in the scenes.
 
 signal state_ready(state: GameState)
 signal offline_progress_applied(summary: Dictionary)
+signal pause_changed(paused: bool)
 
 const CATALOG_PATH := "res://resources/catalog.tres"
 const AUTOSAVE_INTERVAL := 30.0
@@ -16,8 +19,10 @@ const AUTOSAVE_INTERVAL := 30.0
 var state: GameState
 var catalog: ContentCatalog
 var save_service := SaveService.new()
+var settings := SettingsService.new()
 ## Disable persistence for tests, screenshots and tools.
 var persistence_enabled := true
+var paused := false
 
 var _autosave_timer := 0.0
 
@@ -28,6 +33,10 @@ func _ready() -> void:
 	assert(catalog != null, "Content catalog missing: %s" % CATALOG_PATH)
 	if "--no-save" in OS.get_cmdline_user_args() or "--no-save" in OS.get_cmdline_args():
 		persistence_enabled = false
+	if persistence_enabled:
+		settings.load_settings()
+	settings.apply()
+	settings.changed.connect(_on_settings_changed)
 	new_game()
 	if persistence_enabled:
 		load_game()
@@ -62,8 +71,34 @@ func save_game() -> void:
 		push_warning("Saving failed: %s" % error_string(err))
 
 
+## Deletes the save (incl. backup) and starts over. Settings are kept.
+func reset_game() -> void:
+	if persistence_enabled:
+		save_service.delete_all()
+	set_paused(false)
+	new_game()
+	save_game()
+
+
+func set_paused(value: bool) -> void:
+	if paused == value:
+		return
+	paused = value
+	if is_inside_tree():
+		get_tree().paused = value
+	if not value and state:
+		# Paused time is not offline time: resume from "now".
+		state.last_tick_unix = _now()
+	pause_changed.emit(value)
+
+
+func quit_game() -> void:
+	save_game()
+	get_tree().quit()
+
+
 func _process(delta: float) -> void:
-	if state == null:
+	if state == null or paused:
 		return
 	state.simulate(delta)
 	state.last_tick_unix = _now()
@@ -71,6 +106,12 @@ func _process(delta: float) -> void:
 	if _autosave_timer >= AUTOSAVE_INTERVAL:
 		_autosave_timer = 0.0
 		save_game()
+
+
+func _on_settings_changed() -> void:
+	settings.apply()
+	if persistence_enabled:
+		settings.save()
 
 
 func _notification(what: int) -> void:

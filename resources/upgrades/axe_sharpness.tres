@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"axe_sharpness"
+display_name = "Axtschärfe"
+description = "Ein Schleifstein wirkt Wunder: mehr Schaden pro Schlag."
+effect = 0
+effect_per_level = 0.25
+max_level = 25
+base_cost = 12.0
+cost_growth = 1.42
+required_level = 1
+level_step = 0.4
+stat_label = "Schaden"
+sort_order = 0

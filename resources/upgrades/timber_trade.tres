@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"timber_trade"
+display_name = "Holzhandel"
+description = "Bessere Kontakte zum Händler: mehr Münzen pro Holz."
+effect = 2
+effect_per_level = 0.2
+max_level = 25
+base_cost = 30.0
+cost_growth = 1.45
+required_level = 2
+level_step = 0.4
+stat_label = "Holzpreis"
+sort_order = 2

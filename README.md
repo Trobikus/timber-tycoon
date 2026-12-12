@@ -9,7 +9,7 @@ Start as a humble lumberjack and build your own timber empire.
 
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![GDScript](https://img.shields.io/badge/language-GDScript-355570)
-![Status](https://img.shields.io/badge/status-prototype-orange)
+![Status](https://img.shields.io/badge/status-core%20gameplay-orange)
 ![License](https://img.shields.io/badge/code-MIT-green)
 
 ![Timber Tycoon – forest scene](docs/screenshots/02_chopping.png)
@@ -34,22 +34,40 @@ regrow from stumps, and the cosy forest slowly turns into an industrial forestry
 
 ## Features
 
-| Available in the prototype | Planned |
+| Playable now | Planned |
 |---|---|
 | Animated forest scene with parallax mountains, clouds, birds and wind | Workers & automation |
-| Stylised lumberjack with walk, idle and chop animations | Sawmill & production chains |
+| Stylised lumberjack with walk, idle and chop animations (speed follows upgrades) | Sawmill & production chains |
 | Three tree species (birch, pine, oak) with unique procedural art | Research tree |
 | Falling trees, wood chips, leaves, dust, flying logs | New forest regions |
 | Forest regeneration (stump → sapling → tree) | Prestige system |
-| Wood, coins, XP & levels, selling, four axe tiers | Sound design |
-| Growing woodpile, level-up banner, welcome-back popup | Web & mobile builds |
-| Robust save system with backup, deterministic offline progress | |
+| Wood, coins, XP & levels with coin rewards, selling, six axe tiers | Bulk buying |
+| **Workshop**: five data-driven upgrades (sharpness, stamina, timber trade, swing speed, reforestation) | Web & mobile builds |
+| Purchase feedback: disabled buttons, reasons for failed purchases, effect preview | Full sound design pass |
+| **Pause menu** (Esc) that really stops the simulation | |
+| **Settings**: master / music / effects volume, fullscreen, save reset with confirmation | |
+| Procedurally synthesised sound effects and music – no audio files | |
+| Robust save system (v2 with migrations), backup, deterministic offline progress | |
 
 ## Screenshots
 
-| Start | Tree falling | Progress |
+| Start | Tree falling | Workshop & progress |
 |---|---|---|
-| ![](docs/screenshots/01_forest_start.png) | ![](docs/screenshots/03_tree_falling.png) | ![](docs/screenshots/05_progress_upgraded_axe.png) |
+| ![](docs/screenshots/01_forest_start.png) | ![](docs/screenshots/03_tree_falling.png) | ![](docs/screenshots/05_progress_upgrades.png) |
+
+| Pause menu | Settings | Reset confirmation |
+|---|---|---|
+| ![](docs/screenshots/06_pause_menu.png) | ![](docs/screenshots/07_settings.png) | ![](docs/screenshots/08_reset_confirmation.png) |
+
+### Controls
+
+| Input | Action |
+|---|---|
+| Left click on a tree | Walk there and chop (up to 3 queued swings) |
+| Workshop panel (left) | Buy upgrades – greyed out buttons explain what is missing |
+| Sell / axe buttons (bottom) | Sell all wood, buy the next axe |
+| `Esc` or ⏸ button | Pause menu (resume, settings, reset, quit) |
+| ⚙ button | Settings |
 
 ## Technology
 
@@ -78,12 +96,20 @@ regrow from stumps, and the cosy forest slowly turns into an industrial forestry
 GODOT=/path/to/godot tools/run_tests.sh            # all tests
 GODOT=/path/to/godot tools/run_tests.sh --filter=save
 ```
+`run_tests.sh` first imports the project and fails on any script error (Godot's `--import` exits 0 even then),
+and the test runner turns every engine/script error logged during a test into a failure.
+
+Balancing report for the first 15 minutes (see [docs/BALANCING.md](docs/BALANCING.md)):
+```bash
+godot --headless --path . -s res://tools/balance_report.gd -- --seconds=900
+```
 Screenshots for visual QA (needs `xvfb-run` on Linux): `tools/capture_screenshots.sh`.
 
 ## Project status
 
-**Phase 1 (foundation) and Phase 2 (visual prototype) are complete.** Next up: Phase 3 – core gameplay
-(data-driven upgrades, settings, first sounds, balancing of the first 15 minutes).
+**Phases 1–3 are complete**: foundation, visual prototype and core gameplay (data-driven upgrades, workshop UI,
+pause menu, settings, procedural audio, balancing of the first 15 minutes). Next up: Phase 4 – automation
+(workers).
 See the full [roadmap](docs/ROADMAP.md).
 
 ## Documentation
@@ -92,6 +118,7 @@ See the full [roadmap](docs/ROADMAP.md).
 * [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md)
 * [Gameplay Systems](docs/GAMEPLAY_SYSTEMS.md)
 * [Progression Design](docs/PROGRESSION_DESIGN.md)
+* [Balancing](docs/BALANCING.md)
 * [Visual Direction](docs/VISUAL_DIRECTION.md)
 * [Roadmap](docs/ROADMAP.md)
 

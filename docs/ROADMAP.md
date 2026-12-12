@@ -19,12 +19,17 @@ Legende: ✅ erledigt · 🔄 in Arbeit · ⬜ offen
 - ✅ HUD: Ressourcen, Level/XP, Holzhandel, Werkzeug, Hinweise, Level-up-Banner, Willkommen-zurück
 - ✅ Screenshot-QA
 
-## Phase 3 – Core Gameplay 🔄 (nächster Schritt)
+## Phase 3 – Core Gameplay ✅
 - ✅ Holzfällen, Ressourcen, Verkauf, Werkzeuge, XP, Spielstand (Basis aus Prototyp)
-- ⬜ Upgrade-System (datengetrieben): Schärfe, Ausdauer, Holzpreis, Fällgeschwindigkeit
-- ⬜ Einstellungen (Lautstärke, Vollbild, Spielstand zurücksetzen) und Pause-Menü
-- ⬜ Erste Sounds (prozedural/synthetisiert, lizenzfrei)
-- ⬜ Balancing-Pass der ersten 15 Minuten
+- ✅ Upgrade-System (datengetrieben): Axtschärfe, Ausdauer, Holzhandel, Fällgeschwindigkeit + Aufforstung
+- ✅ Werkstatt-HUD mit Stufe, Kosten, Effekt-Vorschau, gesperrten Kaufknöpfen und Feedback
+- ✅ Zwei weitere Axtstufen (Doppelaxt, Titanaxt), Münzbelohnung pro Level
+- ✅ Spielstand v2 mit Migration v1 → v2
+- ✅ Einstellungen (Master/Musik/Effekte, Vollbild, Spielstand zurücksetzen mit Abfrage), persistent
+- ✅ Pause-Menü (Simulation steht wirklich still)
+- ✅ Prozedurale Sounds und Musik (selbst synthetisiert, keine fremden Dateien)
+- ✅ Balancing-Pass der ersten 15 Minuten mit reproduzierbarem Simulator ([BALANCING.md](BALANCING.md))
+- ✅ CI: Importfehler und Laufzeit-Skriptfehler lassen den Build scheitern; Katalog-Prüfung; Balancing-Bericht
 
 ## Phase 4 – Automation
 - ⬜ Arbeiter (Holzfäller, Träger, Förster) als Rate × Anzahl
@@ -47,6 +52,9 @@ Legende: ✅ erledigt · 🔄 in Arbeit · ⬜ offen
 | Thema | Risiko | Maßnahme |
 |---|---|---|
 | Standardschrift von Godot | Wirkt weniger „cartoonig“ | OFL-Schrift (z. B. rund, verspielt) prüfen – Entscheidung mit Studio |
-| Web-Export | Gerendert, aber noch nicht gebaut/gemessen | Export-Preset + Messung in Phase 3 |
+| Web-Export | Gerendert, aber noch nicht gebaut/gemessen | Export-Preset + Messung in Phase 4 |
+| Fortschrittslücke ab ~20 min | Spieler wartet bis zu 8 min auf die nächste Axt | Arbeiter/Automation (Phase 4) |
+| Audio nur synthetisch | Klang wirkt einfach; Musik ist eine 8-Takt-Schleife | Sounddesign-Pass in Phase 7 |
+| Kein Bulk-Kauf in der Werkstatt | Viele Klicks im späteren Spiel | ×10/Max-Kauf mit `EconomyMath.bulk_cost` (Phase 4) |
 | Offline-Schritte | 1-s-Ticks skalieren nicht mit vielen Systemen | Geschlossene Formeln für konstante Raten (Phase 4) |
 | Klick-Ziel auf Mobile | Trefferflächen evtl. zu klein | Touch-Test, ggf. größere Hitboxen |

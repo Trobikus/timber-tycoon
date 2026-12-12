@@ -8,17 +8,30 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       GODOT_VERSION: "4.8"
+      GODOT: ./godot
     steps:
       - uses: actions/checkout@v4
       - name: Download Godot
         run: |
-          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           unzip -q godot.zip
           mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
           chmod +x godot
-      - name: Import project
-        run: ./godot --headless --path . --import || true
+          ./godot --version
+      - name: Import project (fails on script errors)
+        run: tools/check_import.sh
+      - name: Verify content catalog is up to date
+        run: |
+          ./godot --headless --path . -s res://tools/build_catalog.gd
+          git diff --exit-code -- resources/catalog.tres
       - name: Run tests
         run: ./godot --headless --path . -s res://tests/run_tests.gd -- --no-save
+      - name: Balancing report (first 15 minutes)
+        run: ./godot --headless --path . -s res://tools/balance_report.gd -- --no-save | tee balancing-report.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balancing-report
+          path: balancing-report.md

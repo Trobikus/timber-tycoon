@@ -1,6 +1,6 @@
 # Technische Architektur (verbindlich)
 
-> Stand: v0.1 · Godot 4.8 · Renderer: GL Compatibility (PC, Web, Mobile mit einem Pfad)
+> Stand: v0.2 (Phase 3) · Godot 4.8 · Renderer: GL Compatibility (PC, Web, Mobile mit einem Pfad)
 
 ## 1. Grundprinzipien
 
@@ -20,21 +20,24 @@
 ```
 project.godot            Engine-Konfiguration (Autoload "Game")
 scripts/
-  core/                  Game (Autoload), GameState, ResourceLedger, SaveService, Migrationen, IDs
-  data/                  Resource-Klassen: TreeSpecies, ToolDefinition, ContentCatalog
+  core/                  Game (Autoload), GameState, ResourceLedger, SaveService, Migrationen, IDs,
+                         Purchase (Kaufergebnisse), SettingsService
+  data/                  Resource-Klassen: TreeSpecies, ToolDefinition, UpgradeDefinition, ContentCatalog
   systems/               ForestSystem, TreeSlot, OfflineProgress
-  gameplay/              ToolSystem (später Worker-, Upgrade-Systeme)
-  economy/               EconomyMath (reine Formeln), Market
+  gameplay/              ToolSystem, UpgradeSystem (später WorkerSystem)
+  economy/               EconomyMath (reine Formeln), Market, BalanceSimulator
+  audio/                 SoundSynth, MusicComposer (prozedural), AudioDirector
   progression/           ProgressionSystem (XP/Level; später Forschung, Prestige)
   forest/                Darstellung der Waldszene (TreeView, TreeArt, Landschaft, FX, Hütte …)
   characters/            Lumberjack (Vektor-Rig + generierte Animationen)
   visual/                Palette, DrawUtils, DrawNode, TextureFactory
-  ui/                    HUD, ThemeFactory, Icons, CounterLabel
+  ui/                    HUD (Komponist) + Komponenten: ResourceBar, ActionPanel, UpgradePanel/Row, Toast,
+                         PauseMenu, SettingsMenu, ConfirmDialog, UiKit, ThemeFactory, Icons, CounterLabel
 shaders/                 wind_sway, sky
-resources/               trees/, tools/, catalog.tres (+ workers/, buildings/, upgrades/ vorbereitet)
+resources/               trees/, tools/, upgrades/, catalog.tres (+ workers/, buildings/ vorbereitet)
 scenes/                  main/, forest/, characters/, ui/ (buildings/ vorbereitet)
 tests/                   Test-Runner, Framework, Unit- und Integrationstests
-tools/                   Katalog-Generator, Screenshot-Renderer, Shell-Wrapper
+tools/                   Katalog-Generator, Import-Prüfung, Balancing-Bericht, Screenshot-Renderer, Shell-Wrapper
 docs/                    Design- und Technikdokumentation, Screenshots
 ```
 
@@ -46,8 +49,12 @@ Abweichung vom Ursprungsplan: `scripts/data`, `scripts/forest`, `scripts/charact
 
 | Komponente | Typ | Verantwortung |
 |---|---|---|
-| `Game` | Autoload (Node) | Composition Root: lädt Katalog, erzeugt/lädt `GameState`, einzige Sim-Schleife, Autosave (30 s, beim Schließen/Pausieren), Offline-Fortschritt |
-| `GameState` | RefCounted | Komponiert alle Systeme, bietet Spieleraktionen (`chop`, `sell_all_wood`, `upgrade_tool`), `to_dict`/`from_dict` |
+| `Game` | Autoload (Node) | Composition Root: lädt Katalog und Einstellungen, erzeugt/lädt `GameState`, einzige Sim-Schleife, Pause, Reset, Autosave (30 s, beim Schließen/Pausieren), Offline-Fortschritt |
+| `GameState` | RefCounted | Komponiert alle Systeme, bietet Spieleraktionen (`chop`, `sell_all_wood`, `upgrade_tool`, `buy_upgrade`), abgeleitete Werte (Schaden, Schlagdauer, Lauftempo, Preis, Nachwuchs), Signale `purchase_succeeded`/`purchase_failed`/`stats_changed`/`level_reward`, `to_dict`/`from_dict` |
+| `UpgradeSystem` | RefCounted | Upgrade-Stufen, Prüfung (`Purchase.Result`), atomarer Kauf, Multiplikator je Effekt |
+| `Purchase` | statisch | Einheitliche Kaufergebnisse für Werkzeuge und Upgrades + deutsche Fehlertexte |
+| `SettingsService` | RefCounted | Lautstärken, Vollbild; ConfigFile `user://settings.cfg`; legt Audio-Busse an |
+| `BalanceSimulator` | RefCounted | Deterministisches Spielermodell auf echtem `GameState` (Balancing-Tests, Bericht) |
 | `ResourceLedger` | RefCounted | Zentrale Ressourcenverwaltung, nie negativ, atomare Mehrfachkosten, Lifetime-Statistik, Signal `changed` |
 | `ForestSystem` / `TreeSlot` | RefCounted | Baumplätze, Schaden, Fällen, Nachwachsen, geseedete Artenauswahl |
 | `ToolSystem` | RefCounted | Axt-Stufen, Level-Gate, atomarer Kauf |
@@ -57,7 +64,8 @@ Abweichung vom Ursprungsplan: `scripts/data`, `scripts/forest`, `scripts/charact
 | `SaveMigrations` | statisch | Versionierte, schrittweise Migration alter Spielstände |
 | `OfflineProgress` | statisch | Kappung (8 h), Schutz gegen Uhr-Zurückdrehen, Simulation in 1-s-Schritten |
 | `ForestScene` | Node2D | Baut Welt, übersetzt Input in Aktionen und Signale in Effekte |
-| `Hud` | CanvasLayer | UI, liest Zustand, ruft Aktionen |
+| `Hud` | CanvasLayer | Setzt UI-Komponenten zusammen, übersetzt Signale in Feedback, Menüfluss (läuft auch in der Pause) |
+| `AudioDirector` | Node | Hört auf Simulations- und Szenensignale und spielt synthetisierte Klänge (läuft auch in der Pause) |
 
 ## 4. Datenfluss eines Schlags
 
@@ -73,11 +81,24 @@ Klick → ForestScene.tree_at() → Lumberjack.request_chop()  (läuft hin, Swin
 ```json
 { "format": "timber-tycoon-save", "hash": "<sha256(payload)>", "payload": "<JSON-String>" }
 ```
-Payload enthält `version`, `ledger`, `progression`, `tools`, `forest`, `stats`, `last_tick_unix`.
+Payload enthält `version` (aktuell **2**), `ledger`, `progression`, `tools`, `upgrades`, `forest`, `stats`,
+`last_tick_unix`. `SaveMigrations.migrate()` arbeitet auf einer Kopie und hebt alte Stände schrittweise an
+(v1 → v2: leeres `upgrades`); fehlende Version gilt als v1, unbekannte Upgrade-IDs werden ignoriert, Stufen
+geklemmt. Einstellungen liegen bewusst getrennt in `user://settings.cfg` – ein Spielstand-Reset behält sie.
 Ladefehler (abgeschnitten, manipuliert, kein JSON) → automatischer Fallback auf `.bak`. Unbekannte
 Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine negativen/NaN-Ressourcen).
 
-## 6. Performance-Regeln
+## 6. Pause und Kaufablauf
+
+* **Pause**: `Game.set_paused(true)` setzt `SceneTree.paused`. Die Simulationsschleife, Autosave-Timer und alle
+  pausierbaren Nodes stehen; HUD, Menüs und `AudioDirector` laufen mit `PROCESS_MODE_ALWAYS`. Beim Fortsetzen
+  wird `last_tick_unix` neu gesetzt, damit Pausenzeit nicht als Offline-Zeit nachsimuliert wird.
+* **Kauf**: UI → `GameState.buy_upgrade(id)` → `UpgradeSystem.check()` → bei Erfolg atomarer Abzug im Ledger,
+  Stufe +1, `_apply_stats()` → `purchase_succeeded` + `stats_changed` (Szene passt Lauf-/Schlagtempo an);
+  bei Misserfolg `purchase_failed(kind, id, result, detail)` → HUD zeigt `Purchase.message()`. Auch ein Klick auf
+  einen gesperrten Knopf geht an die Simulation, damit die Begründung aus einer Quelle kommt.
+
+## 7. Performance-Regeln
 
 * Statische Kunst wird **einmal** in `_draw()` erzeugt und vom Renderer gecacht; `queue_redraw()` nur bei
   Zustandswechsel.
@@ -88,7 +109,7 @@ Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine n
 * Offline-Fortschritt: aktuell 1-s-Schritte (8 h = 28 800 Ticks, < 50 ms). Sobald Produktionsraten existieren,
   werden konstante Raten in geschlossener Form berechnet und nur ereignisbehaftete Teile schrittweise.
 
-## 7. Architekturentscheidungen (ADR-Kurzform)
+## 8. Architekturentscheidungen (ADR-Kurzform)
 
 | # | Entscheidung | Begründung |
 |---|---|---|
@@ -100,10 +121,22 @@ Baumarten werden beim Laden sicher neu gepflanzt; Werte werden geklemmt (keine n
 | 6 | Prozedurale Grafik statt Bilddateien | 0 € Budget, verlustfrei skalierbar, Stil zentral steuerbar (Palette) |
 | 7 | Animationen werden im Code erzeugt (AnimationPlayer) | Präzise Timing-Kontrolle inkl. Method-Track für den Treffermoment |
 | 8 | Eigenes Mini-Testframework statt GUT | Keine externe Abhängigkeit, läuft in CI mit nacktem Godot-Binary |
+| 9 | Upgrade-Effekte als Enum + Multiplikator statt Skript pro Upgrade | Neue Upgrades ohne Code; Effekte bleiben testbar und begrenzt |
+| 10 | Kaufergebnis als Enum (`Purchase.Result`) statt bool | UI kann Gründe anzeigen, ohne Regeln zu duplizieren |
+| 11 | Pause über `SceneTree.paused` statt eigener Flags pro System | Ein Schalter hält Simulation, Tweens und Timer zuverlässig an |
+| 12 | Audio synthetisiert statt Audiodateien | 0 € Budget, keine Lizenzfragen, winzige Repo-Größe |
+| 13 | Einstellungen getrennt vom Spielstand | Reset löscht Fortschritt, nicht die Lautstärke; anderes Format (ConfigFile) |
+| 14 | Balancing per Simulator auf echtem `GameState` | Reproduzierbar, in CI testbar, keine Parallel-Formeln |
 
-## 8. Tests & Werkzeuge
+## 9. Tests & Werkzeuge
 
-* `tools/run_tests.sh` – Unit- und Integrationstests headless (`tests/test_*.gd`).
-* `tools/capture_screenshots.sh` – rendert den Prototyp unter Xvfb und schreibt `docs/screenshots/*.png`.
-* `tools/build_catalog.gd` – regeneriert `resources/catalog.tres` nach neuen Inhalten.
-* CI: `.github/workflows/tests.yml` lädt Godot 4.8 und führt alle Tests aus.
+* `tools/run_tests.sh` – Import-Prüfung + Unit- und Integrationstests headless (`tests/test_*.gd`).
+* `tests/run_tests.gd` registriert einen eigenen `Logger` (`OS.add_logger`): **jeder Engine- oder Skriptfehler
+  während eines Tests lässt den Test scheitern**, ebenso ein nicht ladbares Testskript; globales Timeout 600 s.
+* `tools/check_import.sh` – importiert das Projekt und scheitert bei Exit-Code ≠ 0 **oder** Fehlern im Log
+  (Godots `--import` endet auch bei Skriptfehlern mit 0).
+* `tools/build_catalog.gd` – regeneriert `resources/catalog.tres` deterministisch nach neuen Inhalten.
+* `tools/balance_report.gd` – Balancing-Bericht als Markdown (siehe [BALANCING.md](BALANCING.md)).
+* `tools/capture_screenshots.sh` – rendert 8 QA-Szenen unter Xvfb (inkl. Werkstatt, Pause, Einstellungen).
+* CI (`.github/workflows/tests.yml`): Godot laden (`curl -f`), Import prüfen, Katalog auf Aktualität prüfen
+  (`git diff --exit-code`), Tests, Balancing-Bericht als Artefakt.

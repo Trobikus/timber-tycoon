@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"swing_speed"
+display_name = "Fällgeschwindigkeit"
+description = "Geübte Technik: weniger Zeit zwischen zwei Schlägen."
+effect = 3
+effect_per_level = 0.1
+max_level = 15
+base_cost = 25.0
+cost_growth = 1.55
+required_level = 2
+level_step = 0.5
+stat_label = "Schlagtempo"
+sort_order = 3

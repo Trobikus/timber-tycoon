@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"reforestation"
+display_name = "Aufforstung"
+description = "Setzlinge und Pflege: gefällte Bäume wachsen schneller nach."
+effect = 4
+effect_per_level = 0.25
+max_level = 20
+base_cost = 20.0
+cost_growth = 1.45
+required_level = 2
+level_step = 0.4
+stat_label = "Nachwuchs"
+sort_order = 4
