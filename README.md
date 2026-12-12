@@ -1,0 +1,117 @@
+<div align="center">
+
+# 🪓 TIMBER TYCOON
+
+**An idle incremental forest management game.**
+Start as a humble lumberjack and build your own timber empire.
+
+*Developed by Grimoire Interactive with Godot 4.*
+
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
+![GDScript](https://img.shields.io/badge/language-GDScript-355570)
+![Status](https://img.shields.io/badge/status-prototype-orange)
+![License](https://img.shields.io/badge/code-MIT-green)
+
+![Timber Tycoon – forest scene](docs/screenshots/02_chopping.png)
+
+</div>
+
+## About
+
+Timber Tycoon is a singleplayer idle / incremental / tycoon game. You begin with a rusty axe, a small log cabin
+and a handful of trees. Chop, sell, upgrade, hire workers, build sawmills and production chains, research new
+technology, open up new forest regions and eventually prestige into a timber empire.
+
+**Your progress is visible in the world, not just in the numbers**: the woodpile grows with your stock, trees
+regrow from stumps, and the cosy forest slowly turns into an industrial forestry operation.
+
+### Vision
+
+* Accessible in the first minute, deep after hours.
+* A living, animated 2D world – not a wall of rectangular buttons.
+* Fair: optional cosmetics only, **no pay-to-win**.
+* All graphics are generated in code (vector drawing, shaders, particles) – no external asset packs.
+
+## Features
+
+| Available in the prototype | Planned |
+|---|---|
+| Animated forest scene with parallax mountains, clouds, birds and wind | Workers & automation |
+| Stylised lumberjack with walk, idle and chop animations | Sawmill & production chains |
+| Three tree species (birch, pine, oak) with unique procedural art | Research tree |
+| Falling trees, wood chips, leaves, dust, flying logs | New forest regions |
+| Forest regeneration (stump → sapling → tree) | Prestige system |
+| Wood, coins, XP & levels, selling, four axe tiers | Sound design |
+| Growing woodpile, level-up banner, welcome-back popup | Web & mobile builds |
+| Robust save system with backup, deterministic offline progress | |
+
+## Screenshots
+
+| Start | Tree falling | Progress |
+|---|---|---|
+| ![](docs/screenshots/01_forest_start.png) | ![](docs/screenshots/03_tree_falling.png) | ![](docs/screenshots/05_progress_upgraded_axe.png) |
+
+## Technology
+
+* **Engine:** Godot 4.8 (GL Compatibility renderer – one path for PC, Web and Mobile)
+* **Language:** statically typed GDScript
+* **Architecture:** data (`Resource` files) → simulation (`RefCounted` systems, headless-testable) →
+  presentation (scenes). One simulation loop, no per-entity processes, deterministic offline progress.
+  Details: [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md).
+
+## Getting started
+
+1. Install [Godot 4.8](https://godotengine.org/download) (standard build, no .NET required).
+2. Clone the repository:
+   ```bash
+   git clone https://github.com/Trobikus/timber-tycoon.git
+   ```
+3. Open `project.godot` in Godot and press **F5** – or run from a terminal:
+   ```bash
+   godot --path timber-tycoon
+   ```
+   Add `-- --no-save` to start without loading or writing a save game.
+
+### Running the tests
+
+```bash
+GODOT=/path/to/godot tools/run_tests.sh            # all tests
+GODOT=/path/to/godot tools/run_tests.sh --filter=save
+```
+Screenshots for visual QA (needs `xvfb-run` on Linux): `tools/capture_screenshots.sh`.
+
+## Project status
+
+**Phase 1 (foundation) and Phase 2 (visual prototype) are complete.** Next up: Phase 3 – core gameplay
+(data-driven upgrades, settings, first sounds, balancing of the first 15 minutes).
+See the full [roadmap](docs/ROADMAP.md).
+
+## Documentation
+
+* [Game Design Document](docs/GDD.md)
+* [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md)
+* [Gameplay Systems](docs/GAMEPLAY_SYSTEMS.md)
+* [Progression Design](docs/PROGRESSION_DESIGN.md)
+* [Visual Direction](docs/VISUAL_DIRECTION.md)
+* [Roadmap](docs/ROADMAP.md)
+
+Design documents are written in German.
+
+## License & copyright
+
+This repository uses a **split license** (see [LICENSE](LICENSE)):
+
+* **Source code** (GDScript, shaders, scenes, data resources, tests, tools) – **MIT License**.
+  Learn from it, reuse it, build on it.
+* **Name, brand and creative assets** – the names *Timber Tycoon* and *Grimoire Interactive*, logos/icons,
+  everything in `assets/`, screenshots and the design documents – **© 2026 Grimoire Interactive, all rights
+  reserved.** Forks must use their own name and branding.
+
+**Why this split?** A permissive code license keeps the project open and attractive for contributors, while
+copyleft licenses (GPL) or a blanket license for all content could oblige Grimoire Interactive to release future
+game content, art and brand assets under the same terms. Keeping the brand and creative assets reserved protects
+the game's identity and any future commercial (cosmetic) release.
+Note: because the current art is generated by code, the drawing code itself is MIT-licensed; the protection of
+the game's identity rests on the name, branding and non-code assets.
+
+© 2026 Grimoire Interactive

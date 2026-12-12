@@ -36,9 +36,10 @@ func chop(slot_index: int) -> bool:
 	var felled_species := forest.damage_tree(slot_index, dmg)
 	if felled_species:
 		trees_felled += 1
-		ledger.add(ResourceIds.WOOD, felled_species.wood_yield)
-		ledger.add(ResourceIds.XP, felled_species.xp_yield)
+		# Progression first, so listeners of ledger changes see the new level.
 		progression.add_xp(felled_species.xp_yield)
+		ledger.add(ResourceIds.XP, felled_species.xp_yield)
+		ledger.add(ResourceIds.WOOD, felled_species.wood_yield)
 	tree_chopped.emit(slot_index, dmg, felled_species != null)
 	return true
 

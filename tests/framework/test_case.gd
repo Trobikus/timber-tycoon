@@ -6,6 +6,8 @@ extends RefCounted
 var failures: Array[String] = []
 var assertions := 0
 var _current := ""
+## The running SceneTree, for integration tests that need frames.
+var tree: SceneTree
 
 
 func before_each() -> void:

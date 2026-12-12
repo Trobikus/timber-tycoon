@@ -27,6 +27,7 @@ func _run() -> void:
 	for path in files:
 		var script: GDScript = load(path)
 		var case: TestCase = script.new()
+		case.tree = self
 		var methods := []
 		for m in script.get_script_method_list():
 			if String(m.name).begins_with("test_") and not methods.has(m.name):
@@ -34,9 +35,8 @@ func _run() -> void:
 		for method in methods:
 			case._current = "%s::%s" % [path.get_file(), method]
 			case.before_each()
-			var r: Variant = case.call(method)
-			if r is Object and r.get_class() == "GDScriptFunctionState":
-				await r.completed
+			# `await` also handles test methods that are coroutines.
+			await case.call(method)
 			case.after_each()
 			total_tests += 1
 		total_asserts += case.assertions
